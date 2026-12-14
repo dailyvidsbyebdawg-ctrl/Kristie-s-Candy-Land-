@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#ff7eb6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="description" content="Kristie's Candy Land — a sweet side-scrolling platformer. Help baker Kristie rescue the Secret Candy Cookbook from Baron Von Bland!">
+<title>Kristie's Candy Land</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M14 34h36l-5 24H19z' fill='%23ffd9a0' stroke='%23c98b4e' stroke-width='3'/%3E%3Cpath d='M10 34c0-10 8-18 22-18s22 8 22 18z' fill='%23ff7eb6'/%3E%3Ccircle cx='32' cy='12' r='6' fill='%23ff3d6e'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" aria-label="Kristie's Candy Land game"></canvas>
+  <div id="touch" aria-hidden="true">
+    <div class="tpad left">
+      <button class="tbtn" data-act="left">&#9664;</button>
+      <button class="tbtn" data-act="right">&#9654;</button>
+    </div>
+    <div class="tpad right">
+      <button class="tbtn b" data-act="run">B</button>
+      <button class="tbtn a" data-act="jump">A</button>
+    </div>
+    <button class="tbtn pause" data-act="pause">II</button>
+  </div>
+  <div id="rotate">Turn your device sideways to play! &#8635;</div>
+</div>
+<script src="js/util.js"></script>
+<script src="js/config.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/level.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/player.js"></script>
+<script src="js/enemies.js"></script>
+<script src="js/items.js"></script>
+<script src="js/boss.js"></script>
+<script src="js/input.js"></script>
+<script src="js/music.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/art.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/tiles.js"></script>
+<script src="js/backgrounds.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/game.js"></script>
+<script src="js/screens.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
