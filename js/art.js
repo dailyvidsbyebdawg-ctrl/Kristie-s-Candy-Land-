@@ -64,6 +64,8 @@ const ASSET_LIST = {
     caramel_sky: 1, caramel_far: 1, caramel_near: 1,
     factory_sky: 1, factory_far: 1, factory_near: 1,
     title_bg: 1, map_bg: 1,
+    // story stills (used in the cinematics until the wide cine_* panoramas exist)
+    story_1: 1, story_2: 1, story_3: 1, story_4: 1, ending_1: 1, ending_2: 1,
     // wide cinematic scenes the camera pans across (see ASSETS.md for sizes)
     cine_kingdom: 1, cine_bakery: 1, cine_storm: 1, cine_theft: 1, cine_blandify: 1, cine_hero: 1,
     cine_world1: 1, cine_world2: 1, cine_world3: 1, cine_world4: 1, cine_world5: 1, cine_world6: 1,
@@ -241,7 +243,10 @@ const Art = {
       ctx.globalAlpha = 1;
     }
     ctx.restore();
-    this.text(ctx, label, x + w / 2, y + h / 2 + 1, opts.size || Math.round(h * 0.48), {
+    // painted buttons get white outlined text so labels stay readable on any colour
+    this.text(ctx, label, x + w / 2, y + h / 2 + 1, opts.size || Math.round(h * 0.48), im ? {
+      color: '#ffffff', stroke: '#7a1f4f', strokeWidth: Math.max(3, h * 0.12), shadow: false,
+    } : {
       color: selected ? '#ffffff' : '#c2407e',
       shadow: selected, shadowColor: 'rgba(120,20,70,0.5)',
     });

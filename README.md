@@ -55,10 +55,18 @@ python3 -m http.server 8000
 Tip: `http://localhost:8000/?level=3-2` jumps straight into a level (add `&power=power`
 to start with cookie power). Nothing is saved in this mode.
 
+## Story
+
+Cinematics pan across illustrated scenes to tell the story: the theft of the cookbook, the
+Baron's **Bland-ifier** souring Candy Land's sweets, a short intro for each world, and a finale.
+Kristie doesn't destroy the Baron's minions: stomping one **cures** it, and it hops away as a
+happy sweet again. Optional voice clips go in `assets/voice/`; see **[VOICE.md](VOICE.md)** for
+the script, grouped into three takes.
+
 ## Art
 
-All art is currently **code-drawn placeholders**. Final images can be dropped into `assets/`
-with no code changes. See **[ASSETS.md](ASSETS.md)** for the full list of 175 images,
+The art in `assets/` was made with Astra. Anything missing falls back to a code-drawn
+placeholder, so new images can be dropped in with no code changes. See **[ASSETS.md](ASSETS.md)** for the full list of 193 images (and **[NEW-ASSETS-ASTRA.md](NEW-ASSETS-ASTRA.md)** for the 24 still to make),
 with sizes, frame counts and descriptions.
 
 ## For developers
@@ -83,7 +91,8 @@ js/backgrounds.js   parallax backgrounds
 js/music.js         the soundtrack (note data)
 js/audio.js         WebAudio synth + sound effects
 js/hud.js           in-level HUD
-js/screens.js       menus, map, story, ending, credits
+js/screens.js       menus, map, ending conversation, credits
+js/cinematic.js     panning story cinematics + voice clips
 js/main.js          boot, game loop, saves, screen flow
 tools/verify-levels.js   bot that proves every level can be finished
 ```

@@ -231,6 +231,12 @@ WORLDS.forEach((W, i) => {
   } };
 });
 
+// Story stills from the first art pack, used when a scene's wide panorama isn't there yet
+const CINE_STILLS = {
+  bakery: 'story_1', storm: 'story_2', theft: 'story_2', blandify: 'story_3', hero: 'story_4',
+  celebrate: 'ending_2', baking: 'ending_1', kingdom: 'title_bg',
+};
+
 // ---------------------------------------------------------------- the shot lists
 // who: 'narrator' | 'kristie' | 'baron'.  voice: clip id in assets/voice/
 const INTRO_SHOTS = [
@@ -357,8 +363,14 @@ class CinematicScreen {
     ctx.beginPath(); ctx.rect(0, top * S, W * S, RH * S); ctx.clip();
     ctx.setTransform(S * sc, 0, 0, S * sc, (W / 2 - cx * sc) * S, (top + RH / 2 - cy * sc) * S);
     const im = Art.img('cine_' + shot.scene, 0);
+    const still = !im && CINE_STILLS[shot.scene] && Art.img(CINE_STILLS[shot.scene], 0);
     if (im) ctx.drawImage(im, 0, 0, sw, 448);
-    else scene.draw(ctx, this.t, this.st);
+    else if (still) {
+      // a story still covers the wide scene (cropped to fit) until the panorama is made
+      const k2 = Math.max(sw / still.width, 448 / still.height);
+      const dw = still.width * k2, dh = still.height * k2;
+      ctx.drawImage(still, (sw - dw) / 2, (448 - dh) / 2, dw, dh);
+    } else scene.draw(ctx, this.t, this.st);
     ctx.restore();
 
     ctx.save(); ctx.setTransform(S, 0, 0, S, 0, 0);

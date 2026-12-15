@@ -8,10 +8,11 @@ const BG = {
   reset() { this.cache.clear(); },
 
   strip(theme, layer, S) {
-    const key = theme + layer;
+    const im = Art.img(theme + '_' + layer, 0);
+    // the key includes whether the image has loaded, so art that finishes loading late replaces the placeholder
+    const key = theme + layer + (im ? ':img' : ':ph');
     let c = this.cache.get(key);
     if (c) return c;
-    const im = Art.img(theme + '_' + layer, 0);
     const rs = Math.min(S, 1.5);
     c = document.createElement('canvas');
     c.width = Math.round(this.STRIP_W * rs);

@@ -204,7 +204,7 @@ class TitleScreen {
     drawLogo(ctx, W / 2, H * 0.24, ls, this.t);
     // Kristie on a cake stand
     const kx = W * 0.17, ky = H - 70;
-    if (W > 640) {
+    if (W > 640 && !Art.img('title_bg', 0)) {
       ctx.fillStyle = '#ffffff'; Art.rr(ctx, kx - 60, ky, 120, 12, 6); ctx.fill();
       ctx.fillStyle = '#ffd6ea'; ctx.fillRect(kx - 8, ky + 12, 16, 40);
       Art.rr(ctx, kx - 34, ky + 48, 68, 10, 5); ctx.fill();
