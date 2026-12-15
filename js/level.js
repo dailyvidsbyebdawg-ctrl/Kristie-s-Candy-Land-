@@ -32,8 +32,9 @@ class Level {
     // Spawns placed inside water leave water behind (so fish/candy don't punch air holes)
     for (const s of this.spawns) {
       if (s.ch === 'f') continue;
-      const n = [this.get(s.x - 1, s.y), this.get(s.x + 1, s.y), this.get(s.x, s.y - 1)];
-      if (WATER_SPAWN.has(s.ch) || n.filter(c => c === 'w').length >= 2) this.grid[s.y][s.x] = 'w';
+      const n = [this.get(s.x - 1, s.y), this.get(s.x + 1, s.y), this.get(s.x, s.y - 1), this.get(s.x, s.y + 1)];
+      const wet = n.filter(c => c === 'w').length;
+      if (WATER_SPAWN.has(s.ch) || wet >= 2 || (def.water && wet >= 1)) this.grid[s.y][s.x] = 'w';
     }
     this.springs = new Map();
     this.multi = new Map();

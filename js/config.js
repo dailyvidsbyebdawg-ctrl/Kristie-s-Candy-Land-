@@ -24,8 +24,8 @@ const PHYS = {
   jumpRunBonus: 0.3,  // extra jump speed per px/s of horizontal speed
   stompBounce: 430,
   stompBounceHeld: 640,
-  springV: 980,
-  springVHeld: 1180,
+  springV: 860,
+  springVHeld: 960,
   coyote: 0.09,
   jumpBuffer: 0.12,
 };

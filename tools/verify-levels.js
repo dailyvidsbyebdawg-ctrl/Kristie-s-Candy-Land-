@@ -13,7 +13,7 @@ const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const ctx = { console, Math, Map, Set, Object, Array, JSON };
 vm.createContext(ctx);
-for (const f of ['util', 'config', 'levels', 'level', 'physics', 'player', 'items']) {
+for (const f of ['util', 'config', 'levels', 'worlds', 'level', 'physics', 'player', 'items']) {
   let src = fs.readFileSync(path.join(ROOT, 'js', f + '.js'), 'utf8');
   src = src.replace(/^if \(typeof module.*$/m, '');
   // expose top-level const/class declarations on the context
@@ -105,9 +105,9 @@ function verify(index) {
     return top;
   };
   const key = (s) => [
-    Math.floor(s.x / 4), Math.floor(s.y / 4), Math.round(s.vx / 30), Math.round(s.vy / 70),
+    Math.floor(s.x / 8), Math.floor(s.y / 8), Math.round(s.vx / 60), Math.round(s.vy / 120),
     s.onGround ? 1 : 0, s.jumpHeld ? 1 : 0,
-    hasPlatforms ? Math.floor((s.t % 4.2) / 0.2) : 0,
+    hasPlatforms ? Math.floor((s.t % 4.2) / 0.3) : 0,
   ].join(',');
 
   push({ s: root, pri: 0 });
