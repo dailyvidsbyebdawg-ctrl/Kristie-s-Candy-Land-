@@ -1,5 +1,11 @@
 # Voice script — Kristie's Candy Land
 
+> **Status:** all 30 clips are recorded with ElevenLabs (model `eleven_v3`) and live in
+> `assets/voice/`. Voices saved on the ElevenLabs account: **Narrator - Candy Land**
+> (`k8eAqz5R4HMxkC8ulIUg`), **Kristie - Candy Land** (`w604QrnBGTjMaWwpcEWc`) and
+> **Baron Von Bland - Candy Land** (`5y7floKkUBrqEMu9GsCU`). To re-record a line, generate it
+> with the same voice and replace its file.
+
 The cinematics and the ending conversation can play short voice clips. They are **optional**:
 any clip that's missing is simply skipped, and the captions still show.
 
