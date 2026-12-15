@@ -247,6 +247,7 @@ class FileSelectScreen {
   update(dt) {
     this.t += dt;
     const app = this.app;
+    if (this.choosing !== undefined && this.choosing >= 0) { this.updateChooser(); return; }
     if (this.confirmDelete >= 0) {
       if (Input.pressed('confirm')) { app.deleteSlot(this.confirmDelete); this.confirmDelete = -1; AudioSys.sfx('break'); }
       else if (Input.pressed('back') || Input.pressed('run')) { this.confirmDelete = -1; AudioSys.sfx('back'); }
@@ -282,7 +283,26 @@ class FileSelectScreen {
     if (activate) {
       AudioSys.sfx('confirm');
       if (this.sel === 3) { this.toTitle(); return; }
+      if (!app.saves[this.sel]) { this.choosing = this.sel; this.mode = 0; return; }   // new file: pick a mode
       app.startSlot(this.sel);
+    }
+  }
+  updateChooser() {
+    const app = this.app;
+    if (Input.pressed('left') || Input.pressed('up')) { this.mode = 0; AudioSys.sfx('select'); }
+    if (Input.pressed('right') || Input.pressed('down')) { this.mode = 1; AudioSys.sfx('select'); }
+    if (Input.pressed('back') || Input.pressed('run')) { this.choosing = -1; AudioSys.sfx('back'); return; }
+    let go = Input.pressed('confirm');
+    if (Input.pointer.clicked) {
+      Input.pointer.clicked = false;
+      const pt = app.pointerLogical();
+      const r = (this.modeRects || []).findIndex(m => pt.x > m.x && pt.x < m.x + m.w && pt.y > m.y && pt.y < m.y + m.h);
+      if (r >= 0) { this.mode = r; go = true; } else { this.choosing = -1; AudioSys.sfx('back'); return; }
+    }
+    if (go) {
+      AudioSys.sfx('confirm');
+      const slot = this.choosing; this.choosing = -1;
+      app.startSlot(slot, this.mode === 1 ? 'hardcore' : 'normal');
     }
   }
   toTitle() { const ts = new TitleScreen(this.app); ts.started = true; this.app.go(ts); }
@@ -310,6 +330,11 @@ class FileSelectScreen {
       const cleared = Object.keys(s.cleared || {}).length;
       const ing = Object.values(s.ingredients || {}).reduce((a, v) => a + v.filter(Boolean).length, 0);
       const lv = LEVELS[Math.min(s.unlocked, LEVELS.length - 1)];
+      if (s.mode === 'hardcore') {
+        const bx2 = x + 90 + Art.textWidth(ctx, 'File ' + (i + 1), 22) + 12;
+        ctx.fillStyle = '#7a1f4f'; Art.rr(ctx, bx2, y + 14, 128, 24, 12); ctx.fill();
+        Art.text(ctx, `HARDCORE · Run ${s.run || 1}`, bx2 + 64, y + 26, 12, { shadow: false });
+      }
       Art.text(ctx, s.finished ? '★ Cookbook rescued! ★' : `Next: ${lv.id} ${lv.name}`, x + 90, y + 52, 15, { align: 'left', color: '#7a3e5b', shadow: false, weight: 600 });
       Art.text(ctx, `Recipes ${cleared}/${LEVELS.length}   •   Golden ingredients ${ing}/${LEVELS.length * 3}   •   Lives ${s.lives}`, x + 90, y + 72, 12, { align: 'left', color: '#a0607e', shadow: false, weight: 600 });
       const dx = x + pw - 46, dy = y + 14;
@@ -324,6 +349,28 @@ class FileSelectScreen {
     const hint = Input.usingTouch ? 'Tap a file to play  •  ✕ to erase' : 'Enter: play  •  X / Shift: erase file  •  Esc: back';
     Art.text(ctx, hint, W / 2, H - 16, 13, { color: '#ffffff' });
 
+    if (this.choosing !== undefined && this.choosing >= 0) {
+      ctx.fillStyle = 'rgba(60,10,40,0.6)'; ctx.fillRect(0, 0, W, H);
+      const cw = Math.min(W - 40, 640), ch = 300, cx = W / 2 - cw / 2, cy = H / 2 - ch / 2;
+      Art.panel(ctx, cx, cy, cw, ch);
+      Art.text(ctx, `File ${this.choosing + 1}: choose a mode`, W / 2, cy + 50, 24, { color: '#c2407e', shadow: false });
+      const modes = [
+        ['Normal', ['5 lives, plus extra lives from', 'cherries and 100 peppermints.', 'Out of lives? Back to the', 'start of that world.']],
+        ['Hardcore', ['Only 6 lives for the WHOLE game.', 'No extra lives.', 'Out of lives? Back to 1-1', 'and the run starts over!']],
+      ];
+      this.modeRects = [];
+      const bw = (cw - 130) / 2;
+      modes.forEach(([name, lines], k) => {
+        const bx = cx + 50 + k * (bw + 30), by = cy + 80, bh = 170, sel = this.mode === k;
+        ctx.fillStyle = sel ? (k ? '#7a1f4f' : '#ff5fa2') : 'rgba(255,255,255,0.75)';
+        Art.rr(ctx, bx, by, bw, bh, 18); ctx.fill();
+        ctx.lineWidth = 3; ctx.strokeStyle = k ? '#7a1f4f' : '#ff5fa2'; ctx.stroke();
+        Art.text(ctx, name, bx + bw / 2, by + 28, 22, { color: sel ? '#ffffff' : (k ? '#7a1f4f' : '#c2407e'), shadow: false });
+        lines.forEach((l, j) => Art.text(ctx, l, bx + bw / 2, by + 62 + j * 22, 13, { color: sel ? '#ffffff' : '#7a3e5b', shadow: false, weight: 600 }));
+        this.modeRects.push({ x: bx, y: by, w: bw, h: bh });
+      });
+      Art.text(ctx, Input.usingTouch ? 'Tap a mode to start' : '← → choose   •   Enter: start   •   Esc: back', W / 2, cy + ch - 30, 12, { color: '#a0607e', shadow: false });
+    }
     if (this.confirmDelete >= 0) {
       ctx.fillStyle = 'rgba(60,10,40,0.6)'; ctx.fillRect(0, 0, W, H);
       Art.panel(ctx, W / 2 - 200, H / 2 - 70, 400, 140);
@@ -488,7 +535,7 @@ class MapScreen {
     Art.button(ctx, px + pw - 150, py + 38, 130, 30, playLabel, true, { size: 13 });
     this.rects.push({ x: px + pw - 150, y: py + 38, w: 130, h: 30, action: () => this.play() });
     // top-left stats
-    Art.text(ctx, `♥ ${app.save.lives}`, 18, 22, 16, { align: 'left', stroke: '#c2407e', strokeWidth: 4 });
+    Art.text(ctx, `♥ ${app.save.lives}` + (app.save.mode === 'hardcore' ? `   HARDCORE · Run ${app.save.run || 1}` : ''), 18, 22, 16, { align: 'left', stroke: app.save.mode === 'hardcore' ? '#7a1f4f' : '#c2407e', strokeWidth: 4 });
     const totalIng = Object.values(app.save.ingredients || {}).reduce((a, v) => a + v.filter(Boolean).length, 0);
     Art.text(ctx, `✦ ${totalIng}/${LEVELS.length * 3}`, 18, 44, 14, { align: 'left', color: '#fff6b0', stroke: '#c2407e', strokeWidth: 4 });
     // menu button
@@ -709,10 +756,10 @@ class LevelIntroScreen {
 
 // ---------------------------------------------------------------- Game over
 class GameOverScreen {
-  constructor(app) {
-    this.app = app; this.t = 0;
+  constructor(app, info) {
+    this.app = app; this.t = 0; this.info = info || { to: app.currentLevel };
     this.menu = new Menu([
-      { label: 'Try Again', action: () => app.continueAfterGameOver() },
+      { label: 'Continue', action: () => app.continueAfterGameOver() },
       { label: 'Quit to Title', action: () => { app.continueAfterGameOver(true); } },
     ]);
   }
@@ -723,10 +770,19 @@ class GameOverScreen {
     const W = app.viewW, H = app.viewH;
     ctx.save(); ctx.setTransform(app.S, 0, 0, app.S, 0, 0);
     ctx.fillStyle = '#3a1428'; ctx.fillRect(0, 0, W, H);
-    Art.text(ctx, 'GAME OVER', W / 2, H * 0.28, 54, { stroke: '#7a1f4f', strokeWidth: 10, color: '#ffd0e6' });
-    Art.sprite(ctx, 'baron_stand', 0, W / 2, H * 0.5, 52, 130, false, PH.baronStand, { mood: 'happy' });
-    Art.text(ctx, '"Everything shall be BLAND!"', W / 2, H * 0.56, 16, { color: '#c8c8d0', shadow: false, weight: 600 });
-    if (this.t > 1.5) this.menu.render(ctx, W / 2, H * 0.64, 240, 42, 12);
+    Art.text(ctx, 'GAME OVER', W / 2, H * 0.13, 50, { stroke: '#7a1f4f', strokeWidth: 10, color: '#ffd0e6' });
+    Art.sprite(ctx, 'baron_stand', 0, W / 2, H * 0.49, 44, 110, false, PH.baronStand, { mood: 'happy' });
+    Art.text(ctx, '"Everything shall be BLAND!"', W / 2, H * 0.53, 15, { color: '#c8c8d0', shadow: false, weight: 600 });
+    const to = LEVELS[this.info.to];
+    const msg = this.info.hard
+      ? `Hardcore run over! Back to the very beginning: ${to.id} ${to.name}.`
+      : this.info.to !== this.app.currentLevel
+        ? `Back to the start of World ${to.world}: ${to.id} ${to.name}.`
+        : `Try ${to.id} ${to.name} again!`;
+    const sub = this.info.hard ? `Run #${this.app.save.run} starts with 6 lives. Your golden ingredients are safe.` : 'Your golden ingredients are safe, and you have 5 fresh lives.';
+    Art.text(ctx, msg, W / 2, H * 0.6, 18, { color: '#ffffff', stroke: '#7a1f4f', strokeWidth: 4 });
+    Art.text(ctx, sub, W / 2, H * 0.66, 14, { color: '#ffd0e6', shadow: false, weight: 600 });
+    if (this.t > 1.5) this.menu.render(ctx, W / 2, H * 0.72, 240, 40, 10);
     ctx.restore();
   }
 }

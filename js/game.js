@@ -118,9 +118,16 @@ class Game {
     }
   }
   oneUp(x, y) {
+    const px = x !== undefined ? x : this.player.cx, py = y !== undefined ? y : this.player.y;
+    if (this.app.hardcore) {
+      // hardcore: a fixed number of lives for the whole run, so extra lives become points
+      this.addScore(5000, px, py);
+      this.sfx('oneup');
+      return;
+    }
     this.session.lives = Math.min(99, this.session.lives + 1);
     this.sfx('oneup');
-    this.popups.push(new Popup('1UP', x !== undefined ? x : this.player.cx, y !== undefined ? y : this.player.y, '#b6ff9a'));
+    this.popups.push(new Popup('1UP', px, py, '#b6ff9a'));
   }
 
   bumpBlock(tx, ty, who) {

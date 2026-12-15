@@ -222,14 +222,18 @@ const App = {
     this.saves[i] = null;
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.saves)); } catch (e) {}
   },
-  newSave() {
-    return { lives: 5, score: 0, candies: 0, power: 'small', unlocked: 0, cleared: {}, ingredients: {}, best: {}, storySeen: false, finished: false };
+  // mode: 'normal' (5 lives, game over = back to the start of the world)
+  //       'hardcore' (6 lives for the whole run, no extra lives, game over = back to 1-1)
+  newSave(mode) {
+    const hard = mode === 'hardcore';
+    return { mode: hard ? 'hardcore' : 'normal', run: 1, lives: hard ? 6 : 5, score: 0, candies: 0, power: 'small', unlocked: 0, cleared: {}, ingredients: {}, best: {}, storySeen: false, finished: false };
   },
+  get hardcore() { return !!(this.save && this.save.mode === 'hardcore'); },
 
-  startSlot(i) {
+  startSlot(i, mode) {
     this.slot = i;
     const fresh = !this.saves[i];
-    this.save = this.saves[i] || this.newSave();
+    this.save = this.saves[i] || this.newSave(mode);
     this.saves[i] = this.save;
     this.session = { lives: this.save.lives, score: this.save.score, candies: this.save.candies, power: this.save.power };
     this.writeSaves();
@@ -282,20 +286,47 @@ const App = {
     this.levelAttempt.ingredients = game.ingredients.slice();
     this.syncSession();
     if (this.session.lives <= 0) {
-      this.go(new GameOverScreen(this));
+      const info = this.applyGameOver();
+      this.go(new GameOverScreen(this, info));
     } else {
       this.startLevel(this.currentLevel, this.levelAttempt.checkpoint);
     }
   },
 
-  continueAfterGameOver(toTitle) {
-    this.session.lives = 5;
+  // Out of lives: apply the penalty straight away (so closing the tab can't dodge it).
+  applyGameOver() {
+    const s = this.save;
+    const L = LEVELS[this.currentLevel];
+    const info = { hard: this.hardcore, to: this.currentLevel, lostWorld: false };
+    if (this.hardcore) {
+      // the whole run starts over from 1-1 (golden ingredients and best scores are kept)
+      s.unlocked = 0; s.cleared = {}; s.run = (s.run || 1) + 1;
+      info.to = 0;
+      this.session.lives = 6;
+    } else {
+      // back to the first level of the world you were pushing through
+      const frontier = LEVELS[Math.min(s.unlocked, LEVELS.length - 1)].world;
+      if (L.world === frontier) {
+        const start = LEVELS.findIndex(l => l.world === L.world);
+        LEVELS.forEach((l, i) => { if (l.world === L.world && i > start) delete s.cleared[i]; });
+        delete s.cleared[start];
+        s.unlocked = start;
+        info.to = start;
+      }
+      this.session.lives = 5;
+    }
     this.session.score = 0;
     this.session.candies = 0;
     this.session.power = 'small';
+    this.levelAttempt = null;
+    this.gameOverTo = info.to;
     this.syncSession();
+    return info;
+  },
+
+  continueAfterGameOver(toTitle) {
     if (toTitle) { const t = new TitleScreen(this); t.started = true; this.go(t); }
-    else this.go(new MapScreen(this, this.currentLevel));
+    else this.go(new MapScreen(this, this.gameOverTo !== undefined ? this.gameOverTo : this.currentLevel));
   },
 
   levelComplete(game) {
@@ -323,7 +354,7 @@ const App = {
     const resume = () => { this.applyOptions(); this.go(play, { fast: true }); };
     const menu = new OverlayMenu(this, play, 'Paused', [
       { label: 'Resume', action: resume },
-      { label: 'Restart Level', action: () => { this.applyOptions(); this.levelAttempt.checkpoint = null; this.startLevel(this.currentLevel, null); } },
+      ...(this.hardcore ? [] : [{ label: 'Restart Level', action: () => { this.applyOptions(); this.levelAttempt.checkpoint = null; this.startLevel(this.currentLevel, null); } }]),
       { label: 'Options', action: () => this.go(new OptionsScreen(this, menu), { fast: true }) },
       { label: 'Quit to Map', action: () => { this.applyOptions(); this.session.power = 'small'; this.syncSession(); this.go(new MapScreen(this, this.currentLevel)); } },
     ], resume);
