@@ -69,6 +69,11 @@ class Boss {
             this.game.bossShot(this.cx, this.y + this.h - 10, p.cx);
           }
         }
+        // final battle: from phase 2 the Bland-O-Matic also sends a gruel wave along the floor
+        if (this.final && this.phase >= 2) {
+          this.waveT = (this.waveT === undefined ? 2 : this.waveT) - dt;
+          if (this.waveT <= 0) { this.waveT = this.phase >= 3 ? 3.6 : 5; this.game.gruelWave(this.cx < (this.arenaL + this.arenaR) / 2 ? 1 : -1, this.cx); }
+        }
         if (this.stateT > [0, 5.5, 4.5, 3.6][this.phase]) this.setState('windup');
         break;
       }
@@ -173,3 +178,213 @@ class Boss {
 }
 
 if (typeof module !== 'undefined') module.exports = { Boss };
+
+// ---------------------------------------------------------------- unique castle machines
+// Each castle has its own Bland machine with its own attack pattern and weak moment.
+//   tank   (2-4) Fudge-Pump Tank: drives and lobs fudge; charges, crashes into a wall -> stunned
+//   blimp  (3-4) Meringue Blimp: floats high dropping taffy bats; dives low -> stompable
+//   walker (4-4) Freeze Walker: leaps, lands with a shockwave + icicle rain -> stunned
+//   cannon (5-4) Gumball Cannon: fires bouncing gumball volleys, overheats -> stompable
+// The final battle (6-4) is the copter with an extra gruel-wave attack.
+const MACHINE = {
+  tank:   { w: 116, h: 66, hp: 6, intro: 'Behold my Fudge-Pump Tank! Try not to get sticky!' },
+  blimp:  { w: 124, h: 72, hp: 6, intro: 'From my Meringue Blimp, I rule the skies! Bats, attack!' },
+  walker: { w: 92, h: 98, hp: 9, intro: 'My Freeze Walker will put your sweets on ice!' },
+  cannon: { w: 104, h: 74, hp: 9, intro: 'Gumballs! Thousands of them! Fire!' },
+};
+
+class MachineBoss extends Boss {
+  constructor(game, tx, ty, opts) {
+    super(game, tx, ty, opts);
+    this.type = opts.type;
+    const m = MACHINE[this.type];
+    this.w = m.w; this.h = m.h;
+    this.maxHp = this.hp = m.hp;
+    this.introLine = m.intro;
+    this.vy = 0;
+    this.actT = 0;
+    this.shots = 0;
+    this.side = 1;
+  }
+  setArena(l, r, groundY) {
+    super.setArena(l, r, groundY);
+    this.groundY = groundY;
+    this.lowY = groundY - this.h - 36;
+  }
+  get speedMul() { return [0, 1, 1.25, 1.5][this.phase]; }
+  // can she hurt it by stomping right now?
+  vulnerable() {
+    if (this.type === 'tank' || this.type === 'walker' || this.type === 'cannon') return this.state === 'stunned';
+    if (this.type === 'blimp') return this.state === 'dive';
+    return true;
+  }
+  get hitbox() { return { x: this.x + 6, y: this.y + 6, w: this.w - 12, h: this.h - 6 }; }
+
+  update(dt) {
+    this.t += dt; this.stateT += dt;
+    if (this.hurtT > 0) this.hurtT -= dt;
+    if (this.talkT > 0) this.talkT -= dt;
+    if (this.state === 'wait') return;
+    if (this.state === 'flee' || this.state === 'defeated') {
+      // leave the screen like the copter does
+      if (this.state === 'flee') {
+        this.y -= 260 * dt; this.x += 140 * dt;
+        if (this.stateT > 2.4) { this.state = 'gone'; this.game.bossFled(); }
+      }
+      return;
+    }
+    const g = this.game, p = g.player;
+    const ground = this.groundY - this.h;
+    const L = this.arenaL + 6, R = this.arenaR - this.w - 6;
+    if (this.state === 'intro') {
+      // drops in from the sky
+      const k = Math.min(1, this.stateT / 1.4);
+      const restY = this.type === 'blimp' ? this.homeY : ground;
+      this.y = U.lerp(-140, restY, U.easeOutCubic(k));
+      if (this.stateT > 2.6) { this.setState(this.type === 'cannon' ? 'volley' : 'move'); g.shake = this.type === 'blimp' ? 0 : 0.3; }
+      return;
+    }
+    if (this.state === 'hurt') {
+      // short flinch, then straight back to it
+      if (this.type === 'blimp') this.y = Math.max(this.homeY, this.y - 160 * dt);
+      if (this.stateT > 1.0) this.setState(this.type === 'cannon' ? 'move' : 'move');
+      return;
+    }
+    switch (this.type) {
+      case 'tank': this.tank(dt, p, ground, L, R); break;
+      case 'blimp': this.blimp(dt, p, L, R); break;
+      case 'walker': this.walker(dt, p, ground, L, R); break;
+      case 'cannon': this.cannon(dt, p, ground, L, R); break;
+    }
+  }
+
+  tank(dt, p, ground, L, R) {
+    const g = this.game;
+    this.y = ground;
+    if (this.state === 'move') {
+      this.x += this.dir * 110 * this.speedMul * dt;
+      if (this.x < L) { this.x = L; this.dir = 1; }
+      if (this.x > R) { this.x = R; this.dir = -1; }
+      this.actT -= dt;
+      if (this.actT <= 0) { this.actT = 1.9 / this.speedMul; g.bossLob(this.cx, this.y - 6, p.cx, 'fudge', 0); }
+      if (this.stateT > 3.6) { this.setState('windup'); this.dir = p.cx < this.cx ? -1 : 1; }
+    } else if (this.state === 'windup') {
+      this.shake = 2;
+      if (this.stateT > 0.7) { this.shake = 0; this.setState('charge'); g.sfx('swoop'); }
+    } else if (this.state === 'charge') {
+      this.x += this.dir * 330 * this.speedMul * dt;
+      if (this.x < L || this.x > R) {
+        this.x = U.clamp(this.x, L, R);
+        this.setState('stunned'); g.shake = 0.5; g.sfx('bump');
+        g.puff(this.dir > 0 ? this.x + this.w : this.x, this.y + 20, '#ffffff');
+      }
+    } else if (this.state === 'stunned') {
+      if (Math.random() < 0.2) g.puff(this.x + Math.random() * this.w, this.y, '#cccccc');
+      if (this.stateT > 2.4) { this.dir = -this.dir; this.setState('move'); }
+    }
+  }
+
+  blimp(dt, p, L, R) {
+    const g = this.game;
+    if (this.state === 'move') {
+      this.x += this.dir * 90 * this.speedMul * dt;
+      if (this.x < L) this.dir = 1;
+      if (this.x > R) this.dir = -1;
+      this.y = this.homeY + Math.sin(this.t * 1.6) * 12;
+      this.actT -= dt;
+      if (this.actT <= 0) {
+        this.actT = 2.8 / this.speedMul;
+        const bats = g.enemies.filter(e => e.kind === 'taffybat' && !e.dead).length;
+        if (bats < 2 + this.phase) g.spawnBat(this.cx, this.y + this.h);
+      }
+      if (this.stateT > 5.2 / this.speedMul) { this.setState('descend'); g.sfx('swoop'); }
+    } else if (this.state === 'descend') {
+      this.y = U.lerp(this.homeY, this.lowY, U.easeInOut(Math.min(1, this.stateT / 1.1)));
+      if (this.stateT > 1.1) this.setState('dive');
+    } else if (this.state === 'dive') {
+      // hangs low, puffing: this is the moment to stomp it
+      this.y = this.lowY + Math.sin(this.t * 5) * 4;
+      if (this.stateT > 0.4 && this.shots < 2 && this.stateT > 0.4 + this.shots * 0.7) { this.shots++; g.bossLob(this.cx, this.y + this.h - 10, this.shots % 2 ? this.cx - 220 : this.cx + 220, 'gumball', 1); }
+      if (this.stateT > 2.6) { this.shots = 0; this.setState('ascend'); }
+    } else if (this.state === 'ascend') {
+      this.y = U.lerp(this.lowY, this.homeY, U.easeInOut(Math.min(1, this.stateT / 1.0)));
+      if (this.stateT > 1.0) this.setState('move');
+    }
+  }
+
+  walker(dt, p, ground, L, R) {
+    const g = this.game;
+    if (this.state === 'move') {
+      this.y = ground;
+      this.dir = p.cx < this.cx ? -1 : 1;
+      this.x = U.clamp(this.x + this.dir * 60 * this.speedMul * dt, L, R);
+      if (this.stateT > 2.6 / this.speedMul) { this.setState('leap'); this.vy = -760; this.leapDir = this.dir; g.sfx('jumpBig'); }
+    } else if (this.state === 'leap') {
+      this.vy += 1500 * dt;
+      this.y += this.vy * dt;
+      this.x = U.clamp(this.x + this.leapDir * 150 * dt, L, R);
+      if (this.y >= ground && this.vy > 0) {
+        this.y = ground;
+        this.setState('stunned');
+        g.shake = 0.6; g.sfx('break');
+        g.shockwave(this.cx, this.groundY);
+        for (let i = 0; i < 1 + this.phase; i++) g.icicleRain(this.arenaL + 40 + Math.random() * (this.arenaR - this.arenaL - 80));
+      }
+    } else if (this.state === 'stunned') {
+      this.y = ground;
+      if (this.stateT > 1.6) this.setState('move');
+    }
+  }
+
+  cannon(dt, p, ground, L, R) {
+    const g = this.game;
+    this.y = ground;
+    if (this.state === 'volley') {
+      this.dir = p.cx < this.cx ? -1 : 1;
+      if (this.stateT > 0.5 + this.shots * 0.4 && this.shots < 3 + this.phase) {
+        this.shots++;
+        g.bossLob(this.cx + this.dir * 30, this.y + 8, p.cx + (Math.random() - 0.5) * 120, 'gumball', 2);
+        g.sfx('shoot');
+      }
+      if (this.shots >= 3 + this.phase && this.stateT > 0.9 + this.shots * 0.4) { this.shots = 0; this.setState('stunned'); g.sfx('crack'); }
+    } else if (this.state === 'stunned') {
+      // overheated: steam pours out, stomp it now!
+      if (Math.random() < 0.4) g.puff(this.x + 20 + Math.random() * (this.w - 40), this.y, '#ffffff');
+      if (this.stateT > 2.3) { this.setState('move'); this.target = this.x < (L + R) / 2 ? R : L; }
+    } else if (this.state === 'move') {
+      const to = this.target !== undefined ? this.target : R;
+      this.dir = to > this.x ? 1 : -1;
+      this.x += this.dir * 170 * this.speedMul * dt;
+      if ((this.dir > 0 && this.x >= to) || (this.dir < 0 && this.x <= to)) { this.x = to; this.setState('volley'); }
+    }
+  }
+
+  touchPlayer(p) {
+    if (!this.active || ['wait', 'defeated', 'flee', 'gone', 'intro'].includes(this.state)) return;
+    const hb = this.hitbox;
+    if (!U.overlap(p, hb)) return;
+    const fromAbove = p.vy > 0 && p.prevY + p.h <= hb.y + 24;
+    if (fromAbove) {
+      if (this.vulnerable() && this.hurtT <= 0) {
+        this.damage(3);
+        this.game.addScore(1000, this.cx, this.y);
+        p.vy = -PHYS.stompBounceHeld;
+      } else {
+        // armoured right now: just bounce off
+        p.vy = -PHYS.stompBounce; this.game.sfx('bump');
+      }
+      p.y = hb.y - p.h;
+    } else if (p.starT > 0) {
+      if (this.vulnerable() && this.damage(1)) p.vx = p.cx < this.cx ? -200 : 200;
+    } else {
+      this.game.hurtPlayer();
+    }
+  }
+  hitByCookie(c) {
+    if (!this.active || ['wait', 'gone', 'flee', 'defeated', 'intro'].includes(this.state)) return false;
+    if (!U.overlap(c, this.hitbox)) return false;
+    if (this.vulnerable() && this.damage(1)) this.game.addScore(100, c.x, c.y);
+    else this.game.sfx('bump');
+    return true;
+  }
+}

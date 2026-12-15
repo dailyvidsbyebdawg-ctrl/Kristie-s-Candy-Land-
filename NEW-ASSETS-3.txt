@@ -1,0 +1,113 @@
+KRISTIE'S CANDY LAND: NEW ART FOR ASTRA
+(boss machines, secret doors, cookbook illustrations, secret world)
+=================================================================
+
+46 images. Same style as everything else: cute, glossy, pastel candy-and-bakery
+cartoon, soft dark-plum outlines, light from the top-left. PNG, file names exactly
+as written, frames start at _0.
+
+The game already supports all of these. Drop them in and they load automatically.
+Until they exist, the bosses borrow the Baron's copter picture and the cookbook
+uses the recipe-page picture.
+
+
+1. BOSS MACHINES  (assets/sprites/)  16 images
+---------------------------------------------
+Each castle now has its own machine, with Baron Von Bland riding in it (tall, thin,
+grey suit, black top hat, gold monocle, curly grey moustache). All machines are
+grey/steel "bland" contraptions with rivets, hazard stripes and the crossed-out-candy
+emblem, but each is a different shape.
+
+Transparent background. FACE LEFT (the game mirrors them). The machine's base or
+wheels/feet touch the BOTTOM edge of the image, centred. Make them 4x the game size.
+
+Per machine, 4 images:
+  boss_<type>_0.png and boss_<type>_1.png   moving (2-frame loop: wheels/propellers/legs)
+  boss_<type>_hurt_0.png                    just got stomped: dented, Baron startled, hat askew
+  boss_<type>_stunned_0.png                 its weak moment: smoking/steaming, Baron dizzy
+
+a) type = tank    game size 128 x 78  (PNG 512 x 312)
+   "Fudge-Pump Tank" (World 2 castle). A squat grey tank on candy-cane caterpillar
+   tracks with a big pump nozzle on top that lobs blobs of hot fudge. Baron in an
+   open hatch on top. Stunned: crashed into a wall, front crumpled, steam and
+   fudge dripping, Baron dizzy.
+
+b) type = blimp   game size 136 x 84  (PNG 544 x 336)
+   "Meringue Blimp" (World 3 castle). A grey blimp/airship with a little gondola
+   underneath where the Baron sits; propellers at the back; a hatch that drops
+   taffy bats. Stunned (it hangs low and puffs): balloon a bit deflated and wrinkly,
+   Baron dizzy.
+
+c) type = walker  game size 104 x 110 (PNG 416 x 440)
+   "Freeze Walker" (World 4 castle). A two-legged grey robot walker with icy-blue
+   frost on its feet and a freeze-ray dish on its back; Baron in a glass dome
+   cockpit on top. Stunned: crouched down low after a big jump, legs buckled,
+   frost cracking, Baron dizzy.
+
+d) type = cannon  game size 116 x 86  (PNG 464 x 344)
+   "Gumball Cannon" (World 5 castle). A grey tank with a giant gumball-machine
+   globe full of gumballs and a fat cannon barrel; Baron at the controls. Stunned
+   (overheated): barrel glowing red, steam pouring out, Baron dizzy.
+
+(World 1 and the final battle keep using the existing baron_copter art.)
+
+
+2. SECRET DOORS  (assets/sprites/)  2 images
+--------------------------------------------
+12 levels now hide a secret room. The door sits on the ground; stand on it and
+press Down (or B on a phone) to drop in.
+
+  secret_door_0.png  game size 32 x 32 (PNG 128 x 128). Transparent background.
+      A small round cookie-jar lid / little oven hatch set into the ground,
+      half hidden, with a faint sparkle. Subtle: it's a secret.
+  secret_exit_0.png  game size 32 x 32 (PNG 128 x 128). Transparent background.
+      The way back out: a glowing pink pipe-like oven hatch or open cookie jar
+      with an up arrow made of sprinkles.
+
+Bottom edge = ground level, centred.
+
+
+3. COOKBOOK ILLUSTRATIONS  (assets/sprites/)  27 images
+-------------------------------------------------------
+The Cookbook menu shows a picture of each recovered recipe. One illustration per
+recipe, the finished treat on a little plate/cake stand, drawn like a cute recipe
+book picture.
+
+Size: PNG 480 x 360 (any 4:3 is fine), transparent or a soft cream background.
+
+  recipe_1_1_0.png  Rainbow Sprinkle Cupcakes
+  recipe_1_2_0.png  Strawberry Shortcake
+  recipe_1_3_0.png  Seven-Layer Rainbow Cake
+  recipe_1_4_0.png  Gingerbread Castle Cookies
+  recipe_2_1_0.png  Triple Fudge Brownies
+  recipe_2_2_0.png  Molten Lava Cakes
+  recipe_2_3_0.png  Chewy Fudge Brownies
+  recipe_2_4_0.png  Chocolate Truffle Tart
+  recipe_3_1_0.png  Cotton Candy Meringue Clouds
+  recipe_3_2_0.png  Bubblegum Macarons
+  recipe_3_3_0.png  Saltwater Taffy Twists
+  recipe_3_4_0.png  Lemon Meringue Pie
+  recipe_4_1_0.png  Strawberry Sorbet Swirl
+  recipe_4_2_0.png  Cherry Soda Float
+  recipe_4_3_0.png  Peppermint Ice Cream Sandwiches
+  recipe_4_4_0.png  Frozen Berry Parfait
+  recipe_5_1_0.png  Salted Caramel Apple Pie
+  recipe_5_2_0.png  Gumball Sugar Cookies
+  recipe_5_3_0.png  Pink Lemonade Cupcakes
+  recipe_5_4_0.png  English Toffee Bark
+  recipe_6_1_0.png  Butterscotch Blondies
+  recipe_6_2_0.png  Cinnamon Sugar Churros
+  recipe_6_3_0.png  Ultimate Ice Cream Sundae
+  recipe_6_4_0.png  Rainbow Friendship Cake
+  recipe_7_1_0.png  Golden Star Sugar Cookies
+  recipe_7_2_0.png  Midnight Hot Chocolate
+  recipe_7_3_0.png  Sugar Rush Rainbow Fudge
+
+
+4. SECRET WORLD INTRO  (assets/backgrounds/)  1 image
+-----------------------------------------------------
+  cine_world7_0.png   game size 1400 x 448 (PNG 2800 x 896), no transparency.
+  "Secret Sugar Stars": a magical night-time candy sky full of glittering
+  golden stars, shooting-star sprinkles and floating golden platforms; a glowing
+  golden door swinging open on the left; Kristie silhouette stepping through.
+  The camera pans left to right. Keep the bottom ~15% simple (ground).

@@ -44,6 +44,9 @@ const ASSET_LIST = {
     checkpoint_off: 1, checkpoint_on: 1,
     platform: 1,
     secret_door: 1, secret_exit: 1,
+    // unique castle bosses (frames 0-1 moving, plus hurt and stunned)
+    boss_tank: 2, boss_tank_hurt: 1, boss_tank_stunned: 1, boss_blimp: 2, boss_blimp_hurt: 1, boss_blimp_stunned: 1,
+    boss_walker: 2, boss_walker_hurt: 1, boss_walker_stunned: 1, boss_cannon: 2, boss_cannon_hurt: 1, boss_cannon_stunned: 1,
     // Cookbook illustrations, one per recipe (recipe_1_1 ... recipe_7_3)
     recipe_1_1: 1, recipe_1_2: 1, recipe_1_3: 1, recipe_1_4: 1, recipe_2_1: 1, recipe_2_2: 1, recipe_2_3: 1, recipe_2_4: 1, recipe_3_1: 1, recipe_3_2: 1, recipe_3_3: 1, recipe_3_4: 1, recipe_4_1: 1, recipe_4_2: 1, recipe_4_3: 1, recipe_4_4: 1, recipe_5_1: 1, recipe_5_2: 1, recipe_5_3: 1, recipe_5_4: 1, recipe_6_1: 1, recipe_6_2: 1, recipe_6_3: 1, recipe_6_4: 1, recipe_7_1: 1, recipe_7_2: 1, recipe_7_3: 1,
   },
@@ -71,7 +74,7 @@ const ASSET_LIST = {
     story_1: 1, story_2: 1, story_3: 1, story_4: 1, ending_1: 1, ending_2: 1,
     // wide cinematic scenes the camera pans across (see ASSETS.md for sizes)
     cine_kingdom: 1, cine_bakery: 1, cine_storm: 1, cine_theft: 1, cine_blandify: 1, cine_hero: 1,
-    cine_world1: 1, cine_world2: 1, cine_world3: 1, cine_world4: 1, cine_world5: 1, cine_world6: 1,
+    cine_world1: 1, cine_world2: 1, cine_world3: 1, cine_world4: 1, cine_world5: 1, cine_world6: 1, cine_world7: 1,
     cine_switchoff: 1, cine_celebrate: 1, cine_baking: 1,
   },
   ui: {

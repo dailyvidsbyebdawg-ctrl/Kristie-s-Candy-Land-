@@ -16,6 +16,7 @@ class Game {
     this.particles = [];
     this.popups = [];
     this.cured = [];
+    this.hazards = [];
     this.checkpoints = [];
     this.goal = null;
     this.boss = null;
@@ -48,10 +49,14 @@ class Game {
         }
         case 'K': this.checkpoints.push({ x: px, y: py + TILE, tx: s.x, on: false }); break;
         case 'G': this.goal = { x: px + 4, y: py - 2 * TILE, w: 24, h: 3 * TILE, kind: 'page' }; break;
-        case 'X':
-          this.boss = new Boss(this, s.x, s.y, { final: !!this.def.final, world: this.def.world });
+        case 'X': {
+          // every castle has its own machine; the final battle is the copter with extra attacks
+          const type = this.def.bossType || ['copter', 'tank', 'blimp', 'walker', 'cannon', 'copter'][(this.def.world - 1) % 6];
+          const o = { final: !!this.def.final, world: this.def.world, type };
+          this.boss = type === 'copter' ? new Boss(this, s.x, s.y, o) : new MachineBoss(this, s.x, s.y, o);
           this.bossTile = s;
           break;
+        }
         case '>': case '<': case 'v': case 'A': this.platforms.push(new MovingPlatform(this, s.ch, s.x, s.y)); break;
         default: {
           const e = makeEnemy(this, s.ch, s.x, s.y);
@@ -310,6 +315,67 @@ class Game {
     this.enemies.push(g);
     this.sfx('shoot');
   }
+  // ---- boss attack helpers
+  // a lobbed projectile (fudge blob or gumball) that can bounce a few times before popping
+  bossLob(x, y, targetX, kind, bounces) {
+    const e = new Gumball(this, x - 9, y, targetX < x ? -1 : 1);
+    e.kind = kind === 'fudge' ? 'fudgeshot' : 'gumball';
+    e.bounces = bounces || 0;
+    e.vy = -520; e.vx = (targetX - x) / 1.1;
+    e.stompable = kind !== 'fudge';
+    e.think = function (dt) {
+      this.vy += 1000 * dt;
+      this.x += this.vx * dt; this.y += this.vy * dt;
+      const lv = this.game.level;
+      const hitFloor = lv.isSolid(Math.floor((this.x + 9) / TILE), Math.floor((this.y + 18) / TILE));
+      if (hitFloor && this.vy > 0) {
+        if (this.bounces > 0) { this.bounces--; this.vy = -380; this.y = Math.floor((this.y + 18) / TILE) * TILE - 18; }
+        else { this.remove = true; this.game.puff(this.x + 9, this.y + 9, this.kind === 'fudgeshot' ? '#7a3a1a' : '#ff9ad5'); }
+      }
+      if (lv.isSolid(Math.floor((this.vx > 0 ? this.x + 18 : this.x) / TILE), Math.floor((this.y + 9) / TILE))) this.vx = -this.vx;
+      if (this.y > lv.pxH) this.remove = true;
+    };
+    this.enemies.push(e);
+    this.sfx('shoot');
+  }
+  spawnBat(x, y) {
+    const e = makeEnemy(this, 'b', 0, 0);
+    e.x = x - e.w / 2; e.y = y; e.baseX = e.x; e.baseY = y + 30; e.range = 220; e.active = true;
+    this.enemies.push(e);
+    this.puff(x, y, '#ffffff');
+  }
+  icicleRain(x) {
+    const e = makeEnemy(this, 'I', 0, 0);
+    e.x = x; e.y = 2 * TILE; e.state = 'fall'; e.active = true;
+    this.enemies.push(e);
+  }
+  shockwave(x, groundY) {
+    this.hazards.push({ kind: 'shock', x, y: groundY, t: 0, r: 0 });
+  }
+  gruelWave(dir, fromX) {
+    this.hazards.push({ kind: 'wave', x: fromX, y: (this.level.h - 2) * TILE, dir, t: 0 });
+    this.sfx('swoop');
+  }
+  updateHazards(dt) {
+    const p = this.player;
+    for (const h of this.hazards) {
+      h.t += dt;
+      if (h.kind === 'shock') {
+        // a ring of force along the ground: jump over it
+        h.r = h.t * 420;
+        const hitX = Math.abs(p.cx - h.x) > h.r - 24 && Math.abs(p.cx - h.x) < h.r + 8;
+        if (hitX && p.onGround && !p.dead) this.hurtPlayer();
+        if (h.t > 1.2) h.done = true;
+      } else if (h.kind === 'wave') {
+        h.x += h.dir * 300 * dt;
+        const box = { x: h.x - 18, y: h.y - 34, w: 36, h: 34 };
+        if (U.overlap(p, box) && !p.dead) this.hurtPlayer();
+        if (h.x < this.cam.x - 100 || h.x > this.cam.x + this.cam.w + 100 || h.t > 6) h.done = true;
+      }
+    }
+    this.hazards = this.hazards.filter(h => !h.done);
+  }
+
   bossFalling() {
     this.shake = 0.6;
     for (const e of this.enemies) if (!e.dead && e.kind === 'gruel') e.kill();
@@ -399,7 +465,7 @@ class Game {
     for (const e of this.enemies) {
       if (e.dead && !e.cureDone) {
         e.cureDone = true;
-        if (e.kind !== 'gruel' && e.kind !== 'icicle') {
+        if (e.kind !== 'gruel' && e.kind !== 'icicle' && e.kind !== 'fudgeshot') {
           this.cured.push(new Cured(e.kind, e.cx, Math.min(e.y + e.h, this.level.pxH - 8), e.cx < this.player.cx ? -1 : 1, e.variant));
           this.sprinkles(e.cx, e.y + e.h / 2, 10);
           this.particle(e.cx, e.y, 0, -60, 0.9, '#ff5fa2', 10, { grav: 0, shape: 'heart' });
@@ -540,10 +606,11 @@ class Game {
       this.camLock = { l: this.arena.l, r: this.arena.r };
       b.active = true;
       b.setState('intro');
-      b.say(this.def.final ? 'You\'ll never get the cookbook back, baker!' : 'So, the little baker wants her recipes back? Ha!', 3);
+      b.say(this.def.final ? 'You\'ll never get the cookbook back, baker!' : b.introLine || 'So, the little baker wants her recipes back? Ha!', 3);
       this.bossActive = true;
       AudioSys.play('boss');
     }
+    this.updateHazards(dt);
     if (b.state !== 'wait' && b.state !== 'gone') {
       b.update(dt);
       if (!p.dead) b.touchPlayer(p);
@@ -663,6 +730,21 @@ class Game {
       Art.sprite(ctx, this.warp.kind === 'enter' ? 'secret_door' : 'secret_exit', 0, w.x + 16, w.y + w.h, 32, 32, false, null);
       if (this.nearWarp()) Art.text(ctx, Input.usingTouch ? 'B: enter' : '▼ enter', w.x + 16, w.y - 34 + Math.sin(t * 5) * 3, 12, { stroke: '#c2407e', strokeWidth: 3 });
     }
+    // boss hazards: shockwave rings and the gruel wave
+    for (const h of this.hazards) {
+      if (h.kind === 'shock') {
+        ctx.globalAlpha = Math.max(0, 1 - h.t / 1.2);
+        ctx.strokeStyle = '#c8ecff'; ctx.lineWidth = 6;
+        for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(h.x + s * h.r, h.y - 8, 10, 16, 0, 0, Math.PI * 2); ctx.stroke(); }
+        ctx.globalAlpha = 1;
+      } else if (h.kind === 'wave') {
+        const gr = ctx.createLinearGradient(0, h.y - 36, 0, h.y);
+        gr.addColorStop(0, '#c8d0b0'); gr.addColorStop(1, '#6f7560');
+        ctx.fillStyle = gr;
+        ctx.beginPath(); ctx.moveTo(h.x - 22, h.y);
+        ctx.quadraticCurveTo(h.x - 10, h.y - 44, h.x + h.dir * 18, h.y - 30); ctx.lineTo(h.x + h.dir * 22, h.y); ctx.closePath(); ctx.fill();
+      }
+    }
     // cured sweets skipping away
     for (const c of this.cured) {
       ctx.globalAlpha = Math.min(1, (1.8 - c.t) * 2.5);
@@ -758,6 +840,9 @@ class Game {
       case 'gumball':
         Art.sprite(ctx, 'gumball', 0, e.cx, e.y + e.h, 22, 22, e.dir > 0, PH.gumball, { color: e.color, dir: e.dir });
         break;
+      case 'fudgeshot':
+        Art.sprite(ctx, 'fudgeblob', e.vy > 0 ? 1 : 0, e.cx, e.y + e.h + 4, 24, 26, false, PH.fudgeblob, { falling: e.vy > 0 });
+        break;
       case 'gummyfish':
         Art.sprite(ctx, 'gummyfish_swim', frame2, e.cx, e.y + e.h + 2, 36, 22, flip, PH.gummyfish, {});
         break;
@@ -794,9 +879,23 @@ class Game {
   drawBoss(ctx, b) {
     const hurt = b.hurtT > 0 || b.state === 'hurt';
     if (b.hurtT > 0 && Math.floor(b.hurtT * 16) % 2 === 0 && b.state !== 'defeated') ctx.globalAlpha = 0.5;
-    const key = b.state === 'defeated' ? 'baron_copter_defeated' : hurt ? 'baron_copter_hurt' : 'baron_copter';
+    let key = b.state === 'defeated' ? 'baron_copter_defeated' : hurt ? 'baron_copter_hurt' : 'baron_copter';
     const shake = b.shake ? Math.sin(this.t * 60) * b.shake : 0;
-    Art.sprite(ctx, key, Math.floor(this.t * 20) % 2, b.cx + shake, b.y + b.h, b.w + 16, b.h + 14, b.dir > 0 && false, PH.baronCopter, { hurt, defeated: b.state === 'defeated', t: this.t });
+    let frame = Math.floor(this.t * 20) % 2, dw = b.w + 16, dh = b.h + 14, flip = false;
+    if (b.type && b.type !== 'copter') {
+      // machine art if Astra's images exist, otherwise the Baron's copter art stands in
+      const st = b.state === 'stunned' || (b.type === 'blimp' && b.state === 'dive') ? '_stunned' : hurt ? '_hurt' : '';
+      const mk = 'boss_' + b.type + st;
+      if (Art.img(mk, 0) || Art.img('boss_' + b.type, 0)) {
+        key = Art.img(mk, 0) ? mk : 'boss_' + b.type;
+        frame = st ? 0 : Math.floor(this.t * 6) % 2;
+        dw = b.w + 12; dh = b.h + 12; flip = b.dir > 0;
+      }
+    }
+    Art.sprite(ctx, key, frame, b.cx + shake, b.y + b.h, dw, dh, flip, PH.baronCopter, { hurt, defeated: b.state === 'defeated', t: this.t });
+    if (b.state === 'stunned' || (b.type === 'blimp' && b.state === 'dive')) {
+      for (let i = 0; i < 3; i++) { const a = this.t * 5 + i * 2.1; Art.text(ctx, '★', b.cx + Math.cos(a) * 26, b.y - 8 + Math.sin(a) * 5, 13, { color: '#ffe27a', shadow: false }); }
+    }
     ctx.globalAlpha = 1;
     if (b.state === 'windup') Art.text(ctx, '!', b.cx, b.y - 24, 26, { color: '#ff3d6e', stroke: '#ffffff' });
     if (b.talkT > 0 && b.talk) {

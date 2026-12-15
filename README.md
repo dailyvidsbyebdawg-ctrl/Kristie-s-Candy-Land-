@@ -23,6 +23,10 @@ sweets so much.
   cookies), Rainbow Lollipop (sugar-rush invincibility), Cherry (extra life).
 - **Collectibles:** peppermints (100 = extra life) and **3 hidden Golden Ingredients per
   level** (72 in all).
+- **Extras:** a Cookbook with a real recipe for every recovered page, gold stars for finding
+  all three golden ingredients in a level, a secret World 7 unlocked by all 72, secret rooms in
+  12 levels (stand on the sparkle and press Down / B), a unique boss machine for every castle,
+  Normal and Hardcore modes, an optional speedrun timer, and Tap Assist for phones.
 - **Features:** checkpoints, 3 save files, world map, story intro and ending, options,
   original chiptune soundtrack, and keyboard, gamepad and touch controls.
 
