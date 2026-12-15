@@ -79,6 +79,40 @@ class Player {
     const dir = (R ? 1 : 0) - (L ? 1 : 0);
     const max = run ? PHYS.runMax : PHYS.walkMax;
 
+    // ---- Swimming in soda water
+    const wasWater = this.inWater;
+    this.inWater = !!tileDef(level.get(Math.floor(this.cx / TILE), Math.floor((this.y + this.h * 0.45) / TILE))).water;
+    if (this.inWater) {
+      this.swimT = (this.swimT || 0) + dt;
+      const wmax = run ? 165 : 120;
+      if (dir !== 0) { this.vx = U.approach(this.vx, dir * wmax, 520 * dt); this.facing = dir; }
+      else this.vx = U.approach(this.vx, 0, 260 * dt);
+      if (!this.frozen && input.pressed('jump')) {
+        // near the surface, a stroke lets Kristie hop out
+        const surface = !tileDef(level.get(Math.floor(this.cx / TILE), Math.floor((this.y - 2) / TILE))).water;
+        this.vy = surface ? -560 : -250;
+        this.game.sfx('swim');
+        this.swimStroke = 0.3;
+      }
+      if (this.swimStroke > 0) this.swimStroke -= dt;
+      this.vy = Math.min(this.vy + 520 * dt, 150);
+      this.onGround = false;
+      this.jumping = false;
+      const res = Phys.move(this, level, dt, { platforms: this.game.platforms });
+      if (res.ceil) this.game.bumpBlock(res.ceil.tx, res.ceil.ty, this);
+      if (res.floor) { this.onGround = true; this.vy = 0; }
+      if (this.power === 'cookie' && !this.frozen && input.pressed('run')) {
+        if (this.game.throwCookie(this)) this.throwT = 0.18;
+      }
+      const hz = Phys.hazardAt(level, this);
+      if (hz.liquid) this.game.killPlayer('liquid');
+      else if (hz.spike) this.game.hurtPlayer();
+      if (this.y > level.pxH + 40) this.game.killPlayer('fall');
+      this.runPhase += dt * 2;
+      return;
+    }
+    if (wasWater && this.vy < 0) this.jumping = true;
+
     this.skidding = false;
     if (this.onGround) {
       const iceA = this.onIce ? PHYS.iceAccelMul : 1;
@@ -148,6 +182,11 @@ class Player {
       for (const t of res.floorTiles) {
         if (t.ch === 'x') level.touchCrumble(t.tx, t.ty);
       }
+      const conv = res.floorTiles.find(t => tileDef(t.ch).conveyor);
+      if (conv) {
+        const nx = this.x + tileDef(conv.ch).conveyor * 75 * dt;
+        if (!Phys.blockedAt(level, nx, this.y, this.w, this.h)) this.x = nx;
+      }
       // Marshmallow springs only bounce if the middle of Kristie is over one
       const springHit = res.floorTiles.find(t => t.ch === 'T' &&
         this.cx > t.tx * TILE - 4 && this.cx < (t.tx + 1) * TILE + 4);
@@ -187,6 +226,7 @@ class Player {
     if (this.dead) return 'dead';
     if (this.game && this.game.celebrate) return 'cheer';
     if (this.throwT > 0) return 'throw';
+    if (this.inWater) return 'swim';
     if (!this.onGround) return this.vy < 0 ? 'jump' : 'fall';
     if (this.skidding) return 'skid';
     if (Math.abs(this.vx) > 12) return 'run';

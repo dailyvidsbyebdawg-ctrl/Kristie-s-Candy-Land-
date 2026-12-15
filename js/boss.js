@@ -2,13 +2,16 @@
 // Baron Von Bland in his flying Bland-O-Copter.
 
 class Boss {
-  constructor(game, tx, ty) {
+  constructor(game, tx, ty, opts) {
+    opts = opts || {};
     this.game = game;
+    this.final = !!opts.final;
+    this.world = opts.world || 1;
     this.w = 84; this.h = 70;
     this.homeY = 3 * TILE;
     this.x = tx * TILE - this.w / 2;
     this.y = this.homeY;
-    this.maxHp = 9;
+    this.maxHp = this.final ? 12 : this.world >= 4 ? 9 : 6;
     this.hp = this.maxHp;
     this.state = 'wait';   // wait | intro | hover | windup | swoop | rise | hurt | defeated | gone
     this.t = 0;
@@ -25,7 +28,11 @@ class Boss {
     this.talkT = 0;
   }
   get cx() { return this.x + this.w / 2; }
-  get phase() { return this.hp > 6 ? 1 : this.hp > 3 ? 2 : 3; }
+  get phase() {
+    const f = this.hp / this.maxHp;
+    const p = f > 0.67 ? 1 : f > 0.34 ? 2 : 3;
+    return p;
+  }
 
   setArena(l, r, groundY) {
     this.arenaL = l; this.arenaR = r;
@@ -39,7 +46,7 @@ class Boss {
     if (this.hurtT > 0) this.hurtT -= dt;
     if (this.talkT > 0) this.talkT -= dt;
     const p = this.game.player;
-    const speed = [0, 120, 160, 210][this.phase];
+    const speed = [0, 120, 160, 210][this.phase] * (1 + (this.world - 1) * 0.06);
     switch (this.state) {
       case 'wait':
         return;
@@ -91,6 +98,11 @@ class Boss {
         if (this.y < this.homeY) this.y = this.homeY;
         if (this.stateT > 1.2) this.setState('hover');
         break;
+      case 'flee':
+        this.y -= 220 * dt;
+        this.x += 120 * dt;
+        if (this.stateT > 2.4) { this.state = 'gone'; this.game.bossFled(); }
+        break;
       case 'defeated':
         this.y += 160 * dt;
         this.x += Math.sin(this.t * 20) * 1.5;
@@ -109,25 +121,32 @@ class Boss {
   get hitbox() { return { x: this.x + 8, y: this.y + 10, w: this.w - 16, h: this.h - 10 }; }
 
   damage(n) {
-    if (this.hurtT > 0 || this.state === 'defeated' || this.state === 'gone' || this.state === 'intro') return false;
+    if (this.hurtT > 0 || this.state === 'defeated' || this.state === 'flee' || this.state === 'gone' || this.state === 'intro') return false;
     this.hp -= n;
     this.hurtT = n >= 3 ? 1.4 : 0.35;
     this.game.sfx('bossHit');
     if (this.hp <= 0) {
       this.hp = 0;
-      this.setState('defeated');
-      this.say('Nooo! My beautiful bland machine!', 3);
-      this.game.bossFalling();
+      if (this.final) {
+        this.setState('defeated');
+        this.say('Nooo! My beautiful bland machine!', 3);
+        this.game.bossFalling();
+      } else {
+        this.setState('flee');
+        const flee = ['Bah! You haven\'t seen the last of me!', 'Keep your silly page! I have plenty more!', 'This isn\'t over, baker!', 'Next time, everything will be BLAND!', 'Grr! Retreat! Retreat!'];
+        this.say(flee[(this.world - 1) % flee.length], 3);
+        this.game.bossFalling();
+      }
     } else if (n >= 3) {
       this.setState('hurt');
       const lines = ['Ouch! My suit is wrinkled!', 'Stop that, you sugary nuisance!', 'Grr... why won\'t you quit?!'];
-      this.say(lines[(this.maxHp - this.hp) / 3 - 1 | 0] || lines[0]);
+      this.say(lines[Math.max(0, Math.round((this.maxHp - this.hp) / 3) - 1) % 3]);
     }
     return true;
   }
 
   hitByCookie(c) {
-    if (!this.active || this.state === 'wait' || this.state === 'gone') return false;
+    if (!this.active || this.state === 'wait' || this.state === 'gone' || this.state === 'flee' || this.state === 'defeated') return false;
     if (!U.overlap(c, this.hitbox)) return false;
     if (this.damage(1)) this.game.addScore(100, c.x, c.y);
     return true;
@@ -135,7 +154,7 @@ class Boss {
 
   // Called by game for player contact
   touchPlayer(p) {
-    if (!this.active || this.state === 'wait' || this.state === 'defeated' || this.state === 'gone' || this.state === 'intro') return;
+    if (!this.active || this.state === 'wait' || this.state === 'defeated' || this.state === 'flee' || this.state === 'gone' || this.state === 'intro') return;
     const hb = this.hitbox;
     if (!U.overlap(p, hb)) return;
     const fromAbove = p.vy > 0 && p.prevY + p.h <= hb.y + 22;

@@ -29,6 +29,19 @@ class Level {
       }
       this.grid.push(row);
     }
+    // Spawns placed inside water leave water behind (so fish/candy don't punch air holes)
+    for (const s of this.spawns) {
+      if (s.ch === 'f') continue;
+      const n = [this.get(s.x - 1, s.y), this.get(s.x + 1, s.y), this.get(s.x, s.y - 1)];
+      if (WATER_SPAWN.has(s.ch) || n.filter(c => c === 'w').length >= 2) this.grid[s.y][s.x] = 'w';
+    }
+    this.springs = new Map();
+    this.multi = new Map();
+    // cannons: only the top tile of a stack fires
+    this.cannons = [];
+    for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
+      if (this.grid[y][x] === 'g' && (y === 0 || this.grid[y - 1][x] !== 'g')) this.cannons.push({ x, y, t: 1 + ((x * 7) % 10) / 5 });
+    }
     this.pxW = this.w * TILE;
     this.pxH = this.h * TILE;
     this.bumps = [];        // block bump animations {x,y,t}
@@ -78,6 +91,7 @@ class Level {
   // Called every step to advance crumbling cookie tiles
   update(dt) {
     for (const b of this.bumps) b.t += dt;
+    for (const [k, v] of this.springs) { if (v - dt <= 0) this.springs.delete(k); else this.springs.set(k, v - dt); }
     this.bumps = this.bumps.filter(b => b.t < 0.2);
     for (const [k, c] of this.crumbles) {
       c.t += dt;

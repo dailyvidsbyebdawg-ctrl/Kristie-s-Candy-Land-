@@ -16,10 +16,19 @@
            u Sugar Urchin   f Fudge Blob (inside liquid)   r Gruel Blob
 */
 
+const WORLDS = [
+  { name: 'Frosting Fields', theme: 'cake', color: '#ff5fa2' },
+  { name: 'Chocolate Caverns', theme: 'choco', color: '#a0522d' },
+  { name: 'Cotton Candy Skies', theme: 'cloud', color: '#5ab0ff' },
+  { name: 'Sorbet Summit', theme: 'ice', color: '#8a6aff' },
+  { name: 'Caramel Canyon', theme: 'caramel', color: '#e07a1a' },
+  { name: "Baron Von Bland's Factory", theme: 'factory', color: '#6a6a72' },
+];
+
 const LEVELS = [
   // ------------------------------------------------------------------ 1-1
   {
-    id: '1-1', name: 'Frosting Fields', theme: 'cake', time: 400,
+    id: '1-1', name: 'Sprinkle Meadow', theme: 'cake', time: 400,
     recipe: 'Rainbow Sprinkle Cupcakes',
     segments: [
 `....................
@@ -166,7 +175,7 @@ const LEVELS = [
   },
   // ------------------------------------------------------------------ 1-2
   {
-    id: '1-2', name: 'Chocolate Caverns', theme: 'choco', time: 400,
+    id: '2-1', name: 'Cocoa Mines', theme: 'choco', time: 400,
     recipe: 'Triple Fudge Brownies',
     segments: [
 `####################
@@ -313,7 +322,7 @@ const LEVELS = [
   },
   // ------------------------------------------------------------------ 1-3
   {
-    id: '1-3', name: 'Cotton Candy Skies', theme: 'cloud', time: 400,
+    id: '3-1', name: 'Fluffy Heights', theme: 'cloud', time: 400,
     recipe: 'Cotton Candy Meringue Clouds',
     segments: [
 `....................
@@ -460,7 +469,7 @@ const LEVELS = [
   },
   // ------------------------------------------------------------------ 1-4
   {
-    id: '1-4', name: 'Sorbet Summit', theme: 'ice', time: 400,
+    id: '4-1', name: 'Sorbet Slopes', theme: 'ice', time: 400,
     recipe: 'Strawberry Sorbet Swirl',
     segments: [
 `....................
@@ -607,7 +616,7 @@ iiiiiiiiiiiiii######
   },
   // ------------------------------------------------------------------ 1-5
   {
-    id: '1-5', name: 'Caramel Canyon', theme: 'caramel', time: 400,
+    id: '5-1', name: 'Caramel Crossing', theme: 'caramel', time: 400,
     recipe: 'Salted Caramel Apple Pie',
     segments: [
 `....................
@@ -754,7 +763,7 @@ iiiiiiiiiiiiii######
   },
   // ------------------------------------------------------------------ 1-6
   {
-    id: '1-6', name: "Baron Von Bland's Factory", theme: 'factory', time: 500, boss: true,
+    id: '6-4', name: 'The Bland-O-Matic', theme: 'factory', time: 500, boss: true, final: true,
     recipe: 'The Secret Candy Cookbook',
     segments: [
 `####################
@@ -887,4 +896,15 @@ iiiiiiiiiiiiii######
   },
 ];
 
-if (typeof module !== 'undefined') module.exports = { LEVELS };
+// Fill in world / number / castle info from the id ("2-4" = world 2, level 4).
+function finalizeLevels() {
+  for (const L of LEVELS) {
+    const [w, n] = L.id.split('-').map(Number);
+    L.world = w; L.num = n;
+    L.castle = n === 4;
+    if (L.castle && !L.music) L.music = w === 6 ? 'factory' : 'castle';
+  }
+  LEVELS.sort((a, b) => a.world - b.world || a.num - b.num);
+}
+
+if (typeof module !== 'undefined') module.exports = { LEVELS, WORLDS, finalizeLevels };

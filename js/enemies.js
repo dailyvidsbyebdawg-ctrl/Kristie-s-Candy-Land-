@@ -269,6 +269,55 @@ class Gumball extends Enemy {
   onStomp() { this.kill(); return true; }
 }
 
+class GummyFish extends Enemy {
+  constructor(game, tx, ty) {
+    super(game, tx, ty, 30, 18);
+    this.kind = 'gummyfish';
+    this.y = ty * TILE + 7;
+    this.baseY = this.y;
+    this.dir = -1;
+  }
+  think(dt) {
+    const level = this.game.level;
+    const nx = this.x + this.dir * 55 * dt;
+    const fx = Math.floor((this.dir > 0 ? nx + this.w : nx) / TILE);
+    const ty = Math.floor((this.y + this.h / 2) / TILE);
+    if (!tileDef(level.get(fx, ty)).water || level.isSolid(fx, ty)) this.dir *= -1;
+    else this.x = nx;
+    this.y = this.baseY + Math.sin(this.t * 2.2) * 10;
+  }
+}
+
+class Icicle extends Enemy {
+  constructor(game, tx, ty) {
+    super(game, tx, ty, 18, 30);
+    this.kind = 'icicle';
+    this.y = ty * TILE;
+    this.stompable = false;
+    this.cookieProof = true;
+    this.state = 'hang';
+    this.shakeT = 0;
+  }
+  think(dt) {
+    const p = this.game.player;
+    if (this.state === 'hang') {
+      if (p && !p.dead && Math.abs(p.cx - this.cx) < 56 && p.y > this.y) { this.state = 'shake'; this.game.sfx('crack'); }
+    } else if (this.state === 'shake') {
+      this.shakeT += dt;
+      if (this.shakeT > 0.45) this.state = 'fall';
+    } else {
+      this.vy = Math.min(this.vy + PHYS.grav * dt, PHYS.maxFall);
+      const res = Phys.move(this, this.game.level, dt, {});
+      if (res.floor) {
+        this.remove = true;
+        for (let i = 0; i < 8; i++) this.game.particle(this.cx, this.y + this.h, (Math.random() - 0.5) * 200, -Math.random() * 250, 0.6, '#c8ecff', 3);
+        this.game.sfx('crack');
+      }
+      if (this.y > this.game.level.pxH) this.remove = true;
+    }
+  }
+}
+
 function makeEnemy(game, ch, tx, ty) {
   switch (ch) {
     case 's': return new Sourball(game, tx, ty);
@@ -279,6 +328,8 @@ function makeEnemy(game, ch, tx, ty) {
     case 'b': return new TaffyBat(game, tx, ty);
     case 'u': return new Urchin(game, tx, ty);
     case 'f': return new FudgeBlob(game, tx, ty);
+    case 'q': return new GummyFish(game, tx, ty);
+    case 'I': return new Icicle(game, tx, ty);
   }
   return null;
 }

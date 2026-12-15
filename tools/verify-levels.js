@@ -28,6 +28,7 @@ function exportsFor(src) {
 }
 
 const { Level, Player, MovingPlatform, LEVELS, STEP, TILE } = ctx;
+ctx.finalizeLevels();
 
 function verify(index) {
   const def = LEVELS[index];

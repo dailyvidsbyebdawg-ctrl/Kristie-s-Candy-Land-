@@ -49,6 +49,9 @@ const TILES = {
   'T': { solid: true, spring: true },
   'x': { solid: true, crumble: true },
   'g': { solid: true, cannon: true },
+  'w': { water: true },
+  '(': { solid: true, conveyor: -1 },
+  ')': { solid: true, conveyor: 1 },
 };
 
 function tileDef(ch) { return TILES[ch] || TILES['.']; }
@@ -94,6 +97,8 @@ const THEMES = {
 };
 
 // Enemy / object characters pulled out of level grids at load time.
-const SPAWN_CHARS = new Set(['P', 'o', '1', '2', '3', 'K', 'G', 's', 'j', 'k', 'b', 'u', 'f', 'r', 'X', '>', '<', 'v', 'A', 'd']);
+const SPAWN_CHARS = new Set(['P', 'o', '1', '2', '3', 'K', 'G', 's', 'j', 'k', 'b', 'u', 'f', 'r', 'X', '>', '<', 'v', 'A', 'd', 'q', 'I', 'O']);
+// Characters inside water that should leave water behind when the spawn is removed.
+const WATER_SPAWN = new Set(['q', 'O']);
 
-if (typeof module !== 'undefined') module.exports = { TILE, VIEW_ROWS, VIEW_H, STEP, PHYS, TILES, tileDef, THEMES, SPAWN_CHARS };
+if (typeof module !== 'undefined') module.exports = { TILE, VIEW_ROWS, VIEW_H, STEP, PHYS, TILES, tileDef, THEMES, SPAWN_CHARS, WATER_SPAWN };
