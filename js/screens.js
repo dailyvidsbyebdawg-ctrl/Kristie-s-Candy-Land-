@@ -755,16 +755,46 @@ class LevelIntroScreen {
 }
 
 // ---------------------------------------------------------------- Game over
+// The Baron gloats when Kristie runs out of lives (voice clips in assets/voice/)
+const BARON_TAUNTS = [
+  ['b_gameover_1', 'Ha-ha! Did the little baker trip over a sprinkle? How deliciously bland!'],
+  ['b_gameover_2', 'Back to the kitchen with you! Everything shall be BLAND!'],
+  ['b_gameover_3', 'Was that your best? My plain oatmeal puts up a better fight!'],
+  ['b_gameover_4', 'Oh dear, oh dear... your cupcakes have crumbled! Ha ha ha!'],
+  ['b_gameover_5', 'Give up, baker! Plain toast for everyone, forever!'],
+  ['b_gameover_6', 'Splendid! Another glorious victory for beige!'],
+];
+const BARON_TAUNT_HARD = ['b_gameover_hard', 'All the way back to the very beginning? Delightful! Do try to keep up, baker.'];
+
 class GameOverScreen {
   constructor(app, info) {
     this.app = app; this.t = 0; this.info = info || { to: app.currentLevel };
+    // never the same taunt twice in a row
+    let pick;
+    if (this.info.hard && Math.random() < 0.6) pick = BARON_TAUNT_HARD;
+    else {
+      const opts = BARON_TAUNTS.filter(x => x[0] !== GameOverScreen.last);
+      pick = opts[Math.floor(Math.random() * opts.length)];
+    }
+    GameOverScreen.last = pick[0];
+    this.taunt = pick;
+    this.voice = null;
     this.menu = new Menu([
       { label: 'Continue', action: () => app.continueAfterGameOver() },
       { label: 'Quit to Title', action: () => { app.continueAfterGameOver(true); } },
     ]);
   }
   enter() { AudioSys.play('gameover'); }
-  update(dt) { this.t += dt; if (this.t > 1.5) this.menu.update(dt, this.app); }
+  update(dt) {
+    this.t += dt;
+    // the Baron speaks once the game-over jingle has had a moment
+    if (!this.voice && this.t > 0.9) this.voice = AudioSys.voice(this.taunt[0]);
+    if (this.t > 1.5) {
+      const before = this.app.screen;
+      this.menu.update(dt, this.app);
+      if (this.app.next || this.app.screen !== before) { if (this.voice) this.voice.stop(); }
+    }
+  }
   render(ctx) {
     const app = this.app;
     const W = app.viewW, H = app.viewH;
@@ -772,7 +802,15 @@ class GameOverScreen {
     ctx.fillStyle = '#3a1428'; ctx.fillRect(0, 0, W, H);
     Art.text(ctx, 'GAME OVER', W / 2, H * 0.13, 50, { stroke: '#7a1f4f', strokeWidth: 10, color: '#ffd0e6' });
     Art.sprite(ctx, 'baron_stand', 0, W / 2, H * 0.49, 44, 110, false, PH.baronStand, { mood: 'happy' });
-    Art.text(ctx, '"Everything shall be BLAND!"', W / 2, H * 0.53, 15, { color: '#c8c8d0', shadow: false, weight: 600 });
+    // speech bubble with the taunt
+    const tw = Math.min(W - 60, Art.textWidth(ctx, '"' + this.taunt[1] + '"', 15, 600) + 40);
+    const tl = Art.wrap(ctx, '"' + this.taunt[1] + '"', tw - 30, 15, 600);
+    const bh = 14 + tl.length * 20, by = H * 0.505;
+    ctx.globalAlpha = Math.min(1, Math.max(0, (this.t - 0.8) * 3));
+    ctx.fillStyle = '#e8e8ee'; Art.rr(ctx, W / 2 - tw / 2, by, tw, bh, 12); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(W / 2 - 8, by); ctx.lineTo(W / 2, by - 9); ctx.lineTo(W / 2 + 8, by); ctx.fill();
+    tl.forEach((l, i) => Art.text(ctx, l, W / 2, by + 17 + i * 20, 15, { color: '#44444c', shadow: false, weight: 600 }));
+    ctx.globalAlpha = 1;
     const to = LEVELS[this.info.to];
     const msg = this.info.hard
       ? `Hardcore run over! Back to the very beginning: ${to.id} ${to.name}.`
@@ -780,9 +818,11 @@ class GameOverScreen {
         ? `Back to the start of World ${to.world}: ${to.id} ${to.name}.`
         : `Try ${to.id} ${to.name} again!`;
     const sub = this.info.hard ? `Run #${this.app.save.run} starts with 6 lives. Your golden ingredients are safe.` : 'Your golden ingredients are safe, and you have 5 fresh lives.';
-    Art.text(ctx, msg, W / 2, H * 0.6, 18, { color: '#ffffff', stroke: '#7a1f4f', strokeWidth: 4 });
-    Art.text(ctx, sub, W / 2, H * 0.66, 14, { color: '#ffd0e6', shadow: false, weight: 600 });
-    if (this.t > 1.5) this.menu.render(ctx, W / 2, H * 0.72, 240, 40, 10);
+    // everything below flows after the bubble, so long taunts never overlap
+    const my = by + bh + 22;
+    Art.text(ctx, msg, W / 2, my, 18, { color: '#ffffff', stroke: '#7a1f4f', strokeWidth: 4 });
+    Art.text(ctx, sub, W / 2, my + 26, 14, { color: '#ffd0e6', shadow: false, weight: 600 });
+    if (this.t > 1.5) this.menu.render(ctx, W / 2, Math.min(my + 48, H - 100), 240, 40, 10);
     ctx.restore();
   }
 }

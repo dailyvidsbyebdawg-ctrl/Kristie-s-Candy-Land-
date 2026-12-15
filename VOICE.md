@@ -146,3 +146,17 @@ Thank you, Kristie. This is the sweetest day of my life.
 
 Put the files in `assets/voice/`, start a **new file** (the intro plays), or open the map
 menu → **Watch Story**. Music quietly ducks while a voice clip plays.
+
+## Game-over taunts (Baron)
+
+Played at random on the game-over screen (the last one only for Hardcore runs, most of the time).
+
+| Clip ID | Line |
+|---|---|
+| `b_gameover_1` | Ha-ha! Did the little baker trip over a sprinkle? How deliciously bland! |
+| `b_gameover_2` | Back to the kitchen with you! Everything shall be BLAND! |
+| `b_gameover_3` | Was that your best? My plain oatmeal puts up a better fight! |
+| `b_gameover_4` | Oh dear, oh dear... your cupcakes have crumbled! Ha ha ha! |
+| `b_gameover_5` | Give up, baker! Plain toast for everyone, forever! |
+| `b_gameover_6` | Splendid! Another glorious victory for beige! |
+| `b_gameover_hard` | All the way back to the very beginning? Delightful! Do try to keep up, baker. |
