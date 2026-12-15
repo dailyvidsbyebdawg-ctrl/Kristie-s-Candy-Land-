@@ -904,6 +904,7 @@ function finalizeLevels() {
     L.world = w; L.num = n;
     L.castle = n === 4 && !L.bonus;
     if (L.castle && !L.music) L.music = w === 6 ? 'factory' : 'castle';
+    if (typeof SECRETS !== 'undefined' && SECRETS[L.id]) L.secret = SECRETS[L.id];
   }
   LEVELS.sort((a, b) => a.world - b.world || a.num - b.num);
 }

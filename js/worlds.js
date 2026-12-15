@@ -2303,3 +2303,45 @@ wwwwwwwwwwww########
     ],
   },
 );
+
+// ---------------------------------------------------------------- secret rooms
+// Hidden doors: stand on the spot and press Down (or B on touch) to drop into a bonus room
+// full of treats. 'at' is the door column, 'back' where Kristie pops out again.
+const SECRET_ROOMS = {
+  vault: `####################
+#..................#
+#..................#
+#...o.o.o.o.o.o....#
+#..................#
+#...o.o.o.o.o.o....#
+#..................#
+#.....$.....?......#
+#..................#
+#...oooooooooooo...#
+#..................#
+#.P................#
+####################
+####################`,
+  garden: `####################
+#..................#
+#.......U..........#
+#..................#
+#..o..=====..o.....#
+#.ooo.......ooo....#
+#..................#
+#...?M?....?$?.....#
+#..................#
+#..................#
+#.ooooo.....ooooo..#
+#.P................#
+####################
+####################`,
+};
+const SECRETS = {
+  '1-1': { at: 71, back: 79, room: 'vault' },   '1-2': { at: 63, back: 75, room: 'garden' },
+  '1-3': { at: 63, back: 77, room: 'vault' },   '2-1': { at: 76, back: 87, room: 'garden' },
+  '2-2': { at: 75, back: 88, room: 'vault' },   '3-1': { at: 72, back: 80, room: 'garden' },
+  '3-2': { at: 73, back: 81, room: 'vault' },   '4-1': { at: 72, back: 80, room: 'garden' },
+  '4-3': { at: 57, back: 65, room: 'vault' },   '5-1': { at: 79, back: 89, room: 'garden' },
+  '5-2': { at: 63, back: 71, room: 'vault' },   '6-2': { at: 58, back: 70, room: 'garden' },
+};

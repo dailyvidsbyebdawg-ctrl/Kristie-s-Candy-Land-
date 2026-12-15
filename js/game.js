@@ -59,6 +59,11 @@ class Game {
         }
       }
     }
+    // hidden door to a secret room
+    if (this.def.secret) {
+      const x = this.def.secret.at;
+      this.warp = { x: x * TILE, y: this.standRow(x) * TILE, w: TILE, h: TILE, kind: 'enter' };
+    }
     if (this.boss) {
       // arena: from 16 tiles left of the boss to the right wall
       const bx = this.bossTile.x;
@@ -83,6 +88,57 @@ class Game {
     this.player.x = sx * TILE + (TILE - this.player.w) / 2;
     this.music = this.def.music || THEMES[this.def.theme].music;
     AudioSys.play(this.music);
+  }
+
+  // first open row above the ground in column x (skipping a ceiling)
+  standRow(x) {
+    const lv = this.level;
+    let y = lv.grid[0][x] === '#' ? 2 : 0;
+    while (y < lv.h && !lv.isSolid(x, y)) y++;
+    return y - 1;
+  }
+
+  // ------------------------------------------------------------ secret rooms
+  enterSecret() {
+    const sec = this.def.secret;
+    this.sfx('page');
+    this.flash = 0.6;
+    this.freezeT = 0.25;
+    if (!this.room) {
+      const roomDef = { segments: [SECRET_ROOMS[sec.room]], theme: this.def.theme, time: 999 };
+      const level = new Level(roomDef, this.levelIndex);
+      const items = [];
+      for (const s of level.spawns) if (s.ch === 'o') items.push(new Item(this, 'candy', s.x * TILE + 4, s.y * TILE + 4));
+      this.room = { level, items, start: level.start };
+    }
+    this.main = { level: this.level, items: this.items, enemies: this.enemies, platforms: this.platforms, warp: this.warp };
+    this.level = this.room.level;
+    this.items = this.room.items;
+    this.enemies = []; this.platforms = []; this.cookies = []; this.cured = [];
+    const ex = this.level.w - 3;
+    this.warp = { x: ex * TILE, y: (this.level.h - 3) * TILE, w: TILE, h: TILE, kind: 'exit' };
+    const p = this.player;
+    p.x = this.room.start.x * TILE + (TILE - p.w) / 2; p.y = (this.room.start.y + 1) * TILE - p.h; p.vx = 0; p.vy = 0; p.platform = null;
+    this.inRoom = true;
+    this.message = { text: 'Secret room!', t: 1.5 };
+    this.snapCamera();
+  }
+  exitSecret() {
+    this.room.items = this.items;
+    this.level = this.main.level; this.items = this.main.items; this.enemies = this.main.enemies;
+    this.platforms = this.main.platforms; this.warp = this.main.warp;
+    this.cookies = []; this.cured = [];
+    this.inRoom = false;
+    const p = this.player, bx = this.def.secret.back;
+    p.x = bx * TILE + (TILE - p.w) / 2; p.y = (this.standRow(bx) + 1) * TILE - p.h; p.vx = 0; p.vy = 0; p.platform = null;
+    this.sfx('page');
+    this.flash = 0.6;
+    this.freezeT = 0.25;
+    this.snapCamera();
+  }
+  nearWarp() {
+    const w = this.warp, p = this.player;
+    return w && p.onGround && !p.dead && p.cx > w.x - 4 && p.cx < w.x + w.w + 4 && p.bottom > w.y && p.bottom <= w.y + w.h + 2;
   }
 
   // ------------------------------------------------------------ hooks used by entities
@@ -387,6 +443,14 @@ class Game {
     }
 
     this.interact();
+    // secret doors: press Down (or B on touch) while standing on one
+    if (this.warp) {
+      if (Math.random() < dt * 6) this.particle(this.warp.x + 4 + Math.random() * 24, this.warp.y + 30, 0, -40 - Math.random() * 30, 0.8, ['#fff6b0', '#ffffff', '#ff9cc8'][Math.floor(Math.random() * 3)], 3, { grav: 0, shape: 'circle' });
+      if (this.nearWarp() && Math.abs(p.vx) < 80 && (input.pressed('down') || (Input.usingTouch && input.pressed('run')))) {
+        if (this.warp.kind === 'enter') this.enterSecret(); else this.exitSecret();
+        return;
+      }
+    }
     this.updateBoss(dt);
     this.items = this.items.filter(i => !i.remove);
   }
@@ -445,6 +509,7 @@ class Game {
           break;
       }
     }
+    if (this.inRoom) return;   // no checkpoints or goal inside a secret room
     // checkpoints
     this.checkpoints.forEach((c, i) => {
       if (!c.on && p.cx > c.x && p.cx < c.x + TILE * 2 && p.y < c.y && p.bottom > c.y - TILE * 3) {
@@ -567,11 +632,11 @@ class Game {
   drawWorld(ctx) {
     const t = this.t;
     // checkpoints
-    for (const c of this.checkpoints) {
+    for (const c of (this.inRoom ? [] : this.checkpoints)) {
       Art.sprite(ctx, c.on ? 'checkpoint_on' : 'checkpoint_off', 0, c.x + 16, c.y, 40, 52, false, PH.checkpoint, { on: c.on, t });
     }
     // goal
-    if (this.goal && !this.goalTaken) {
+    if (this.goal && !this.goalTaken && !this.inRoom) {
       const g = this.goal;
       if (g.kind === 'cookbook') Art.sprite(ctx, 'cookbook', 0, g.x + g.w / 2, g.y + 40 + Math.sin(t * 3) * 4, 34, 40, false, PH.cookbook, { t });
       else {
@@ -592,6 +657,12 @@ class Game {
     for (const e of this.enemies) if (e.active) this.drawEnemy(ctx, e);
     // boss
     if (this.boss && this.boss.state !== 'wait' && this.boss.state !== 'gone') this.drawBoss(ctx, this.boss);
+    // secret door (art if provided) and its prompt
+    if (this.warp) {
+      const w = this.warp;
+      Art.sprite(ctx, this.warp.kind === 'enter' ? 'secret_door' : 'secret_exit', 0, w.x + 16, w.y + w.h, 32, 32, false, null);
+      if (this.nearWarp()) Art.text(ctx, Input.usingTouch ? 'B: enter' : '▼ enter', w.x + 16, w.y - 34 + Math.sin(t * 5) * 3, 12, { stroke: '#c2407e', strokeWidth: 3 });
+    }
     // cured sweets skipping away
     for (const c of this.cured) {
       ctx.globalAlpha = Math.min(1, (1.8 - c.t) * 2.5);
