@@ -13,7 +13,7 @@ const App = {
   saves: [null, null, null],
   slot: -1, save: null,
   session: null,
-  options: { music: 0.7, sfx: 0.8, shake: true, touch: 'auto' },
+  options: { music: 0.7, sfx: 0.8, shake: true, touch: 'auto', assist: true, timer: false },
 
   boot() {
     finalizeLevels();
@@ -152,6 +152,11 @@ const App = {
       if (this.fadeDir > 0) return;
     }
     if (this.screen) this.screen.update(dt);
+    const playing = this.screen instanceof PlayScreen && !this.screen.tutorial;
+    if (playing !== Input.playing) {
+      Input.playing = playing;
+      document.body.classList.toggle('assist', playing && Input.assist && Input.usingTouch);
+    }
   },
 
   render() {
@@ -200,6 +205,8 @@ const App = {
     const t = this.options.touch;
     const show = t === 'on' || (t === 'auto' && Input.usingTouch);
     document.body.classList.toggle('touch', show);
+    Input.assist = this.options.assist !== false;
+    document.body.classList.toggle('assist', Input.playing && Input.assist && Input.usingTouch);
   },
   toggleFullscreen() {
     const d = document;
@@ -339,6 +346,8 @@ const App = {
     s.ingredients[i] = prev.map((v, k) => v || game.ingredients[k]);
     const gained = this.session.score - this.levelAttempt.scoreAtStart;
     s.best[i] = Math.max(s.best[i] || 0, gained);
+    s.bestTime = s.bestTime || {};
+    if (game.clearTime && (!s.bestTime[i] || game.clearTime < s.bestTime[i])) s.bestTime[i] = Math.round(game.clearTime * 100) / 100;
     s.unlocked = Math.max(s.unlocked, Math.min(LEVELS.length - 1, i + 1));
     if (game.def.final) s.finished = true;
     this.syncSession();
@@ -365,6 +374,7 @@ const App = {
     const back = () => this.go(map, { fast: true });
     const menu = new OverlayMenu(this, map, 'Menu', [
       { label: 'Back to Map', action: back },
+      { label: 'Cookbook', action: () => this.go(new CookbookScreen(this, map), { fast: true }) },
       { label: 'Watch Story', action: () => this.go(new CinematicScreen(this, INTRO_SHOTS, () => new MapScreen(this, map.sel))) },
       { label: 'How to Play', action: () => this.go(new HelpScreen(this, map), { fast: true }) },
       { label: 'Options', action: () => this.go(new OptionsScreen(this, menu), { fast: true }) },

@@ -43,6 +43,8 @@ const ASSET_LIST = {
     recipe_page: 1, cookbook: 1, cookie: 1,
     checkpoint_off: 1, checkpoint_on: 1,
     platform: 1,
+    // Cookbook illustrations, one per recipe (recipe_1_1 ... recipe_7_3)
+    recipe_1_1: 1, recipe_1_2: 1, recipe_1_3: 1, recipe_1_4: 1, recipe_2_1: 1, recipe_2_2: 1, recipe_2_3: 1, recipe_2_4: 1, recipe_3_1: 1, recipe_3_2: 1, recipe_3_3: 1, recipe_3_4: 1, recipe_4_1: 1, recipe_4_2: 1, recipe_4_3: 1, recipe_4_4: 1, recipe_5_1: 1, recipe_5_2: 1, recipe_5_3: 1, recipe_5_4: 1, recipe_6_1: 1, recipe_6_2: 1, recipe_6_3: 1, recipe_6_4: 1, recipe_7_1: 1, recipe_7_2: 1, recipe_7_3: 1,
   },
   // ---- 32x32 tiles (drawn at tile size). Theme-specific ones are prefixed with the theme key.
   tiles: {

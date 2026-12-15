@@ -228,6 +228,7 @@ const SCENES = {
 const WORLD_SWEETS = [
   ['sourball', 'jellybean', 'jawbreaker'], ['urchin', 'fudgeblob', 'jawbreaker'], ['taffybat', 'jellybean', 'sourball'],
   ['urchin', 'gummyfish', 'donut'], ['donut', 'gumball', 'jellybean'], ['gruel', 'urchin', 'jawbreaker'],
+  ['jellybean', 'gumball', 'sourball'],
 ];
 WORLDS.forEach((W, i) => {
   SCENES['world' + (i + 1)] = { w: 1400, draw(ctx, t) {
@@ -288,6 +289,7 @@ const WORLD_INTRO_TEXT = [
   'Brrr! The Baron froze Sorbet Summit solid. Watch your step on the ice, and look out for falling icicles!',
   'Gumball cannons line Caramel Canyon. The stale donuts are rolling and the caramel is molten hot!',
   'At last: Baron Von Bland\'s Factory, where the Bland-ifier itself hums away. Everything here is grey... for now.',
+  'You found every golden ingredient! A secret door swings open to the Sugar Stars, where only the boldest bakers dare to go.',
 ];
 const WORLD_SHOTS = WORLD_INTRO_TEXT.map((text, i) => [
   { scene: 'world' + (i + 1), title: `World ${i + 1}: ${WORLDS[i].name}`, cam: [{ x: 420, z: 1.2 }, { x: 1000, z: 1.1 }], lines: [

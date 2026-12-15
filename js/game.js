@@ -20,6 +20,7 @@ class Game {
     this.goal = null;
     this.boss = null;
     this.t = 0;
+    this.runTime = 0;      // speedrun clock: time actually spent playing this attempt
     this.timeLeft = this.def.time || 400;
     this.state = 'play';
     this.stateT = 0;
@@ -296,6 +297,7 @@ class Game {
       return;
     }
 
+    this.runTime += dt;
     const lv = this.level;
     lv.update(dt);
     for (const p of this.platforms) p.setTime(this.t);
@@ -490,6 +492,9 @@ class Game {
     this.player.frozen = true;
     this.player.starT = 0;
     this.tally = { time: Math.ceil(this.timeLeft), done: false };
+    const best = this.app.save && this.app.save.bestTime && this.app.save.bestTime[this.levelIndex];
+    this.clearTime = this.runTime;
+    this.newBest = !best || this.runTime < best;
     AudioSys.play('clear', true);
     this.sfx('page');
     this.sprinkles(this.player.cx, this.player.y, 30);

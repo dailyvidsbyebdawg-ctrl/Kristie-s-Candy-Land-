@@ -37,6 +37,11 @@ const U = {
   easeInOut(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; },
   // triangle wave 0..1..0 over period
   tri(t) { t = t - Math.floor(t); return t < 0.5 ? t * 2 : 2 - t * 2; },
+  // 83.456 -> "1:23.45"
+  fmtTime(t) {
+    const m = Math.floor(t / 60), sec = t - m * 60;
+    return m + ':' + (sec < 10 ? '0' : '') + sec.toFixed(2);
+  },
   pick(arr, r) { return arr[Math.floor(r * arr.length) % arr.length]; },
 };
 

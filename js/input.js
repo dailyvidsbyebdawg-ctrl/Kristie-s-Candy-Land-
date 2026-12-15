@@ -6,6 +6,8 @@ const Input = {
   latched: {},
   prevPad: {},
   usingTouch: false,
+  assist: true,      // Tap Assist (option)
+  playing: false,    // true while a level is on screen
   lastDevice: 'keyboard',
   KEYMAP: {
     ArrowLeft: 'left', KeyA: 'left',
@@ -36,14 +38,17 @@ const Input = {
     });
     window.addEventListener('blur', () => { this.held_ = {}; });
 
-    // Touch buttons
+    // Touch buttons.
+    // With "Tap Assist" on, a touch anywhere in the lower part of the screen counts as the
+    // nearest button: the left half picks left/right, the right half picks A or B.
     const touchRoot = document.getElementById('touch');
     if (touchRoot) {
-      const btns = touchRoot.querySelectorAll('.tbtn');
+      const btns = [...touchRoot.querySelectorAll('.tbtn')];
+      const byAct = (a) => btns.find(b => b.dataset.act === a);
       const pointerAct = new Map();
-      const set = (btn, on) => {
-        const a = btn.dataset.act;
-        btn.classList.toggle('active', on);
+      const set = (a, on) => {
+        const btn = byAct(a);
+        if (btn) btn.classList.toggle('active', on);
         if (on) {
           this.press(a);
           if (a === 'jump') this.press('confirm');
@@ -53,30 +58,43 @@ const Input = {
           if (a === 'jump') this.release('confirm');
         }
       };
-      const btnAt = (x, y) => {
-        const el = document.elementFromPoint(x, y);
-        return el && el.classList && el.classList.contains('tbtn') ? el : null;
+      const center = (a) => { const r = byAct(a).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 }; };
+      const inside = (a, x, y) => { const r = byAct(a).getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; };
+      // Which action does a touch at (x, y) mean?
+      const actionAt = (x, y) => {
+        if (inside('pause', x, y)) return 'pause';
+        for (const a of ['left', 'right', 'run', 'jump']) if (inside(a, x, y)) return a;
+        if (!this.assist || !this.playing) return null;
+        if (y < window.innerHeight * 0.3) return null;          // top of the screen stays free
+        if (x < window.innerWidth / 2) {
+          const l = center('left'), r = center('right');
+          return x < (l.x + r.x) / 2 ? 'left' : 'right';
+        }
+        const A = center('jump'), B = center('run');
+        return Math.hypot(x - A.x, y - A.y) <= Math.hypot(x - B.x, y - B.y) ? 'jump' : 'run';
       };
       const onDown = (e) => {
+        const a = actionAt(e.clientX, e.clientY);
+        if (!a) return;
         e.preventDefault();
-        const b = btnAt(e.clientX, e.clientY);
-        if (b) { pointerAct.set(e.pointerId, b); set(b, true); }
+        pointerAct.set(e.pointerId, a);
+        set(a, true);
+        this.pointer.clicked = true;   // lets taps dismiss the tutorial
       };
       const onMove = (e) => {
         if (!pointerAct.has(e.pointerId)) return;
         const prev = pointerAct.get(e.pointerId);
-        const b = btnAt(e.clientX, e.clientY);
-        // allow sliding between left/right
-        if (b !== prev && b && (b.dataset.act === 'left' || b.dataset.act === 'right') &&
-            (prev.dataset.act === 'left' || prev.dataset.act === 'right')) {
-          set(prev, false); set(b, true); pointerAct.set(e.pointerId, b);
-        }
+        if (prev === 'pause') return;
+        const a = actionAt(e.clientX, e.clientY);
+        // slide a thumb between left/right, or between A/B
+        const sameSide = (p, q) => (['left', 'right'].includes(p) && ['left', 'right'].includes(q)) || (['run', 'jump'].includes(p) && ['run', 'jump'].includes(q));
+        if (a && a !== prev && sameSide(a, prev)) { set(prev, false); set(a, true); pointerAct.set(e.pointerId, a); }
       };
       const onUp = (e) => {
-        const b = pointerAct.get(e.pointerId);
-        if (b) { set(b, false); pointerAct.delete(e.pointerId); }
+        const a = pointerAct.get(e.pointerId);
+        if (a) { set(a, false); pointerAct.delete(e.pointerId); }
       };
-      btns.forEach(b => b.addEventListener('pointerdown', onDown));
+      touchRoot.addEventListener('pointerdown', onDown);
       window.addEventListener('pointermove', onMove);
       window.addEventListener('pointerup', onUp);
       window.addEventListener('pointercancel', onUp);

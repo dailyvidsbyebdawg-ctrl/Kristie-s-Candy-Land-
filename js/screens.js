@@ -336,7 +336,7 @@ class FileSelectScreen {
         Art.text(ctx, `HARDCORE · Run ${s.run || 1}`, bx2 + 64, y + 26, 12, { shadow: false });
       }
       Art.text(ctx, s.finished ? '★ Cookbook rescued! ★' : `Next: ${lv.id} ${lv.name}`, x + 90, y + 52, 15, { align: 'left', color: '#7a3e5b', shadow: false, weight: 600 });
-      Art.text(ctx, `Recipes ${cleared}/${LEVELS.length}   •   Golden ingredients ${ing}/${LEVELS.length * 3}   •   Lives ${s.lives}`, x + 90, y + 72, 12, { align: 'left', color: '#a0607e', shadow: false, weight: 600 });
+      Art.text(ctx, `Recipes ${cleared}/${LEVELS.length}   •   Golden ingredients ${Progress.ingredients(s)}/${Progress.maxIngredients()}   •   Lives ${s.lives}`, x + 90, y + 72, 12, { align: 'left', color: '#a0607e', shadow: false, weight: 600 });
       const dx = x + pw - 46, dy = y + 14;
       Art.circle(ctx, dx + 15, dy + 15, 15, '#ffe0ee');
       ctx.strokeStyle = '#ff8fc3'; ctx.lineWidth = 2; ctx.stroke();
@@ -405,7 +405,16 @@ class MapScreen {
     const p = MAP_LAYOUT[(L.num - 1) % 4];
     return { x: app.viewW * p[0], y: 70 + (app.viewH - 150) * p[1] };
   }
-  unlocked(i) { return i <= this.app.save.unlocked; }
+  unlocked(i) {
+    const s = this.app.save, L = LEVELS[i];
+    if (L.bonus) {
+      // the secret world opens once all 72 golden ingredients are found
+      if (!Progress.bonusUnlocked(s)) return false;
+      const first = LEVELS.findIndex(l => l.bonus);
+      return i === first || !!(s.cleared && s.cleared[i - 1]);
+    }
+    return i <= s.unlocked;
+  }
   update(dt) {
     this.t += dt;
     const app = this.app;
@@ -507,7 +516,8 @@ class MapScreen {
       if (cleared) Art.text(ctx, '✓', p.x + r * 0.75, p.y - r * 0.75, 18, { color: '#b6ff9a', stroke: '#2a7a1a', strokeWidth: 4 });
       // ingredients collected
       const got = (app.save.ingredients && app.save.ingredients[i]) || [false, false, false];
-      for (let k = 0; k < 3; k++) Art.circle(ctx, p.x - 14 + k * 14, p.y + r + 12, 5, got[k] ? '#ffd34d' : 'rgba(255,255,255,0.6)');
+      if (got.every(Boolean)) Art.text(ctx, '★', p.x, p.y + r + 13, 20, { color: '#ffd34d', stroke: '#a06a00', strokeWidth: 3 });
+      else if (!l.bonus) for (let k = 0; k < 3; k++) Art.circle(ctx, p.x - 14 + k * 14, p.y + r + 12, 5, got[k] ? '#ffd34d' : 'rgba(255,255,255,0.6)');
       this.rects.push({ x: p.x - r, y: p.y - r, w: r * 2, h: r * 2, i });
     }
     // Kristie marker
@@ -530,17 +540,20 @@ class MapScreen {
     const best = (app.save.best && app.save.best[this.sel]) || 0;
     const sub = L.castle ? 'Boss: Baron Von Bland!' : `Recipe: ${L.recipe}`;
     Art.text(ctx, sub, px + 24, py + 52, 14, { align: 'left', color: '#a0607e', shadow: false, weight: 600 });
-    Art.text(ctx, best ? `Best ${best}` : '', px + pw - 24, py + 26, 14, { align: 'right', color: '#a0607e', shadow: false });
+    const bt = app.save.bestTime && app.save.bestTime[this.sel];
+    Art.text(ctx, (best ? `Best ${best}` : '') + (bt ? `   ⏱ ${U.fmtTime(bt)}` : ''), px + pw - 24, py + 26, 14, { align: 'right', color: '#a0607e', shadow: false });
     const playLabel = Input.usingTouch ? 'Tap to play ▶' : 'Enter to play ▶';
     Art.button(ctx, px + pw - 150, py + 38, 130, 30, playLabel, true, { size: 13 });
     this.rects.push({ x: px + pw - 150, y: py + 38, w: 130, h: 30, action: () => this.play() });
     // top-left stats
     Art.text(ctx, `♥ ${app.save.lives}` + (app.save.mode === 'hardcore' ? `   HARDCORE · Run ${app.save.run || 1}` : ''), 18, 22, 16, { align: 'left', stroke: app.save.mode === 'hardcore' ? '#7a1f4f' : '#c2407e', strokeWidth: 4 });
     const totalIng = Object.values(app.save.ingredients || {}).reduce((a, v) => a + v.filter(Boolean).length, 0);
-    Art.text(ctx, `✦ ${totalIng}/${LEVELS.length * 3}`, 18, 44, 14, { align: 'left', color: '#fff6b0', stroke: '#c2407e', strokeWidth: 4 });
+    Art.text(ctx, `✦ ${Progress.ingredients(app.save)}/${Progress.maxIngredients()}`, 18, 44, 14, { align: 'left', color: '#fff6b0', stroke: '#c2407e', strokeWidth: 4 });
     // menu button
     Art.button(ctx, W - 70, 14, 56, 30, 'Menu', false, { size: 13 });
     this.rects.push({ x: W - 70, y: 14, w: 56, h: 30, action: () => this.app.openMapMenu(this) });
+    Art.button(ctx, W - 160, 14, 82, 30, 'Cookbook', false, { size: 13 });
+    this.rects.push({ x: W - 160, y: 14, w: 82, h: 30, action: () => { AudioSys.sfx('page'); this.app.go(new CookbookScreen(this.app, this), { fast: true }); } });
     ctx.restore();
   }
 }
@@ -586,6 +599,8 @@ class OptionsScreen {
       { label: 'Sound FX', value: () => pct(o.sfx), adjust: (d) => { o.sfx = U.clamp(Math.round((o.sfx + d * 0.1) * 10) / 10, 0, 1); app.applyOptions(); AudioSys.sfx('candy'); } },
       { label: 'Screen Shake', value: () => o.shake ? 'On' : 'Off', adjust: () => { o.shake = !o.shake; app.applyOptions(); }, action: () => { o.shake = !o.shake; app.applyOptions(); } },
       { label: 'Touch Buttons', value: () => ({ auto: 'Auto', on: 'On', off: 'Off' })[o.touch], adjust: (d) => { const m = ['auto', 'on', 'off']; o.touch = m[(m.indexOf(o.touch) + d + 3) % 3]; app.applyOptions(); } },
+      { label: 'Tap Assist', value: () => o.assist !== false ? 'On' : 'Off', adjust: () => { o.assist = o.assist === false; app.applyOptions(); }, action: () => { o.assist = o.assist === false; app.applyOptions(); } },
+      { label: 'Speedrun Timer', value: () => o.timer ? 'On' : 'Off', adjust: () => { o.timer = !o.timer; }, action: () => { o.timer = !o.timer; } },
       { label: 'Fullscreen', action: () => app.toggleFullscreen() },
       { label: 'Back', action: () => this.close() },
     ]);
@@ -604,10 +619,10 @@ class OptionsScreen {
     ctx.save(); ctx.setTransform(app.S, 0, 0, app.S, 0, 0);
     const W = app.viewW, H = app.viewH;
     ctx.fillStyle = 'rgba(60,10,40,0.45)'; ctx.fillRect(0, 0, W, H);
-    const pw = 420, ph = 420;
+    const pw = 440, ph = Math.min(H - 10, 450);
     Art.panel(ctx, W / 2 - pw / 2, H / 2 - ph / 2, pw, ph);
-    Art.text(ctx, 'Options', W / 2, H / 2 - ph / 2 + 38, 30, { color: '#c2407e', shadow: false });
-    this.menu.render(ctx, W / 2, H / 2 - ph / 2 + 70, 340, 44, 10);
+    Art.text(ctx, 'Options', W / 2, H / 2 - ph / 2 + 44, 26, { color: '#c2407e', shadow: false });
+    this.menu.render(ctx, W / 2, H / 2 - ph / 2 + 68, 330, 36, 6);
     ctx.restore();
   }
 }
@@ -902,10 +917,131 @@ class EndingScreen {
       Art.text(ctx, 'THE END', W / 2, H * 0.18, 60 * k, { stroke: '#ff4f9a', strokeWidth: 10 });
       const s = app.save;
       const totalIng = Object.values(s.ingredients || {}).reduce((a, v) => a + v.filter(Boolean).length, 0);
-      Art.text(ctx, `Candy Land is saved!   Score ${app.session.score}   Golden ingredients ${totalIng}/${LEVELS.length * 3}`, W / 2, H * 0.3, 16, { stroke: '#c2407e', strokeWidth: 4 });
+      Art.text(ctx, `Candy Land is saved!   Score ${app.session.score}   Golden ingredients ${Progress.ingredients(s)}/${Progress.maxIngredients()}`, W / 2, H * 0.3, 16, { stroke: '#c2407e', strokeWidth: 4 });
       if (this.endT > 3) Art.text(ctx, Input.usingTouch ? 'Tap to continue' : 'Press Enter', W / 2, H - 30, 16, { stroke: '#c2407e', strokeWidth: 4 });
       if (Math.random() < 0.3) Backdrop.t += 0;
     }
+    ctx.restore();
+  }
+}
+
+// ---------------------------------------------------------------- Cookbook
+// Every recovered recipe page, with its real recipe. Finding all 3 golden ingredients in a
+// level earns that page a gold star; all 72 open the secret world.
+class CookbookScreen {
+  constructor(app, back) {
+    this.app = app; this.back = back; this.t = 0;
+    const map = back && back.sel !== undefined ? back.sel : 0;
+    this.page = Math.max(0, Math.min(LEVELS.length - 1, map));
+    this.rects = [];
+  }
+  enter() {}
+  found(i) { return !!(this.app.save.cleared && this.app.save.cleared[i]); }
+  turn(d) {
+    const n = this.page + d;
+    if (n < 0 || n >= LEVELS.length) return;
+    this.page = n; this.flip = 0.25; AudioSys.sfx('select');
+  }
+  update(dt) {
+    this.t += dt;
+    if (this.flip > 0) this.flip -= dt;
+    if (Input.pressed('left')) this.turn(-1);
+    if (Input.pressed('right')) this.turn(1);
+    if (Input.pressed('pause') || Input.pressed('back') || Input.pressed('run')) { AudioSys.sfx('back'); this.app.go(this.back, { fast: true }); return; }
+    if (Input.pointer.clicked) {
+      Input.pointer.clicked = false;
+      const pt = this.app.pointerLogical();
+      const hit = this.rects.find(r => pt.x > r.x && pt.x < r.x + r.w && pt.y > r.y && pt.y < r.y + r.h);
+      if (hit) hit.action();
+      else this.turn(pt.x < this.app.viewW / 2 ? -1 : 1);
+    }
+  }
+  render(ctx) {
+    const app = this.app, s = app.save;
+    Backdrop.render(ctx, app, 'title');
+    ctx.save(); ctx.setTransform(app.S, 0, 0, app.S, 0, 0);
+    const W = app.viewW, H = app.viewH;
+    ctx.fillStyle = 'rgba(60,10,40,0.45)'; ctx.fillRect(0, 0, W, H);
+    this.rects = [];
+    const L = LEVELS[this.page], R = RECIPES[L.id] || { title: L.recipe, ingredients: [], steps: [] };
+    const found = this.found(this.page), gold = Progress.goldStar(s, this.page);
+    const pages = LEVELS.filter((l, i) => this.found(i)).length;
+    const stars = LEVELS.filter((l, i) => !l.bonus && Progress.goldStar(s, i)).length;
+    // header
+    Art.text(ctx, 'The Secret Candy Cookbook', W / 2, 24, 24, { stroke: '#c2407e', strokeWidth: 6 });
+    Art.text(ctx, `Pages ${pages}/${LEVELS.length}   •   ★ ${stars}/${Progress.mainLevels().length}   •   Golden ingredients ${Progress.ingredients(s)}/${Progress.maxIngredients()}`, W / 2, 48, 13, { color: '#fff6b0', stroke: '#7a1f4f', strokeWidth: 3 });
+    // open book
+    const bw = Math.min(W - 24, 860), bh = H - 104, bx = W / 2 - bw / 2, by = 62;
+    ctx.fillStyle = '#c2407e'; Art.rr(ctx, bx - 8, by - 6, bw + 16, bh + 14, 18); ctx.fill();
+    const pg = '#fff8ee';
+    ctx.fillStyle = pg; Art.rr(ctx, bx, by, bw / 2 - 2, bh, 12); ctx.fill(); Art.rr(ctx, bx + bw / 2 + 2, by, bw / 2 - 2, bh, 12); ctx.fill();
+    const sh = ctx.createLinearGradient(bx + bw / 2 - 30, 0, bx + bw / 2 + 30, 0);
+    sh.addColorStop(0, 'rgba(120,60,40,0)'); sh.addColorStop(0.5, 'rgba(120,60,40,0.25)'); sh.addColorStop(1, 'rgba(120,60,40,0)');
+    ctx.fillStyle = sh; ctx.fillRect(bx + bw / 2 - 30, by, 60, bh);
+    if (this.flip > 0) ctx.globalAlpha = 1 - this.flip * 3;
+    const lx = bx + 22, lw = bw / 2 - 44, rx = bx + bw / 2 + 22, rw = bw / 2 - 44;
+    Art.text(ctx, `${L.id}  ${L.name}`, lx, by + 20, 12, { align: 'left', color: '#a0607e', shadow: false, weight: 600 });
+    Art.text(ctx, `Page ${this.page + 1}`, rx + rw, by + 20, 12, { align: 'right', color: '#a0607e', shadow: false, weight: 600 });
+    if (!found) {
+      // a missing page
+      ctx.globalAlpha *= 0.5;
+      Art.sprite(ctx, 'recipe_page', 0, lx + lw / 2, by + bh / 2 + 40, 70, 90, false, PH.recipePage, { t: 0 });
+      ctx.globalAlpha = this.flip > 0 ? 1 - this.flip * 3 : 1;
+      Art.text(ctx, 'This page is still missing!', lx + lw / 2, by + 60, 18, { color: '#c2407e', shadow: false });
+      const hint = L.bonus ? 'Find all 72 golden ingredients to open the secret world.' : `Clear ${L.id} ${L.name} to recover it.`;
+      Art.wrap(ctx, hint, rw - 10, 15, 600).forEach((l, i) => Art.text(ctx, l, rx + rw / 2, by + bh / 2 - 10 + i * 22, 15, { color: '#7a3e5b', shadow: false, weight: 600 }));
+    } else {
+      // left page: title, picture, stars, ingredients
+      const tl = Art.wrap(ctx, R.title, lw, 20, 700);
+      tl.forEach((l, i) => Art.text(ctx, l, lx + lw / 2, by + 46 + i * 24, 20, { color: '#c2407e', shadow: false }));
+      let y = by + 46 + tl.length * 24;
+      const pic = Art.img('recipe_' + L.id.replace('-', '_'), 0);
+      const ph = Math.min(110, bh * 0.3);
+      if (pic) ctx.drawImage(pic, lx + lw / 2 - ph * pic.width / pic.height / 2, y, ph * pic.width / pic.height, ph);
+      else Art.sprite(ctx, 'recipe_page', 0, lx + lw / 2, y + ph, ph * 0.75, ph, false, PH.recipePage, { t: 0 });
+      y += ph + 14;
+      if (!L.bonus) {
+        if (gold) Art.text(ctx, '★ Gold star! All 3 golden ingredients found', lx + lw / 2, y, 12, { color: '#d08a00', shadow: false });
+        else {
+          const got = (s.ingredients || {})[this.page] || [false, false, false];
+          for (let k = 0; k < 3; k++) {
+            ctx.globalAlpha = got[k] ? 1 : 0.25;
+            Art.sprite(ctx, 'ingredient_' + (k + 1), 0, lx + lw / 2 - 30 + k * 30, y + 10, 22, 22, false, PH.ingredient, { n: k + 1 });
+          }
+          ctx.globalAlpha = 1;
+        }
+        y += 22;
+      }
+      Art.text(ctx, `You'll need (${R.makes || ''}):`, lx, y, 13, { align: 'left', color: '#7a1f4f', shadow: false });
+      y += 18;
+      // long lists go into two columns so they always fit on the page
+      const cols = R.ingredients.length > 6 ? 2 : 1, cw = lw / cols, per = Math.ceil(R.ingredients.length / cols);
+      R.ingredients.forEach((ing, k) => {
+        const c = Math.floor(k / per), row = k % per;
+        Art.text(ctx, '• ' + ing, lx + c * cw, y + row * 17, 12, { align: 'left', color: '#5a3048', shadow: false, weight: 600 });
+      });
+      // right page: method
+      let ry = by + 46;
+      Art.text(ctx, 'How to make it', rx + rw / 2, ry, 17, { color: '#c2407e', shadow: false });
+      ry += 26;
+      R.steps.forEach((st, i) => {
+        const lines = Art.wrap(ctx, st, rw - 26, 13, 600);
+        Art.circle(ctx, rx + 9, ry, 9, '#ff7eb6');
+        Art.text(ctx, String(i + 1), rx + 9, ry + 1, 11, { shadow: false });
+        lines.forEach((l, j) => Art.text(ctx, l, rx + 26, ry + j * 17, 13, { align: 'left', color: '#5a3048', shadow: false, weight: 600 }));
+        ry += lines.length * 17 + 8;
+      });
+      Art.text(ctx, 'Ask a grown-up to help with the oven, stove and anything hot.', rx + rw / 2, by + bh - 16, 11, { color: '#a0607e', shadow: false, weight: 600 });
+    }
+    ctx.globalAlpha = 1;
+    // arrows + back
+    if (this.page > 0) { Art.text(ctx, '◀', bx + 2, by + bh / 2, 26, { color: '#ffffff', stroke: '#c2407e', strokeWidth: 5 }); }
+    if (this.page < LEVELS.length - 1) { Art.text(ctx, '▶', bx + bw - 2, by + bh / 2, 26, { color: '#ffffff', stroke: '#c2407e', strokeWidth: 5 }); }
+    Art.button(ctx, W / 2 - 60, H - 38, 120, 30, 'Close', false, { size: 14 });
+    this.rects.push({ x: W / 2 - 60, y: H - 38, w: 120, h: 30, action: () => { AudioSys.sfx('back'); this.app.go(this.back, { fast: true }); } });
+    const bonusMsg = Progress.bonusUnlocked(s) ? 'The secret world is open!' : `Find all ${Progress.maxIngredients()} golden ingredients to open a secret world.`;
+    Art.text(ctx, bonusMsg, W / 2 + 70 + 4, H - 22, 11, { align: 'left', color: '#ffffff', stroke: '#7a1f4f', strokeWidth: 3 });
+    Art.text(ctx, Input.usingTouch ? 'Tap the sides to turn pages' : '◀ ▶ turn pages  •  Esc close', W / 2 - 70 - 4, H - 22, 11, { align: 'right', color: '#ffffff', stroke: '#7a1f4f', strokeWidth: 3 });
     ctx.restore();
   }
 }

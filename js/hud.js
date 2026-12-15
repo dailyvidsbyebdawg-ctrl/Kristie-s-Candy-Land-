@@ -23,6 +23,12 @@ const HUD = {
     Art.text(ctx, '×' + String(s.candies).padStart(2, '0'), 124, 23, 20, { align: 'left', stroke: '#c2407e', strokeWidth: 4 });
     // score
     Art.text(ctx, String(s.score).padStart(7, '0'), viewW / 2, 23, 22, { stroke: '#c2407e', strokeWidth: 4 });
+    // speedrun timer (option)
+    if (App.options.timer) {
+      const bt = App.save && App.save.bestTime && App.save.bestTime[game.levelIndex];
+      Art.text(ctx, U.fmtTime(game.state === 'clear' ? game.clearTime : game.runTime), viewW - 56, 50, 15, { color: '#fff6b0', stroke: '#7a1f4f', strokeWidth: 4 });
+      if (bt) Art.text(ctx, 'Best ' + U.fmtTime(bt), viewW - 56, 67, 11, { color: '#ffffff', stroke: '#7a1f4f', strokeWidth: 3 });
+    }
     // ingredients
     const ix = viewW - 210;
     for (let i = 0; i < 3; i++) {
@@ -74,6 +80,10 @@ const HUD = {
       }
       if (game.stateT > 1.4) {
         Art.text(ctx, 'Time bonus  ' + game.tally.time * 10, viewW / 2, y + 80, 18, { stroke: '#c2407e', strokeWidth: 4 });
+        if (App.options.timer) {
+          Art.text(ctx, 'Clear time  ' + U.fmtTime(game.clearTime) + (game.newBest ? '   NEW BEST!' : ''), viewW / 2, y + 108, 18,
+            { color: game.newBest ? '#fff6b0' : '#ffffff', stroke: '#c2407e', strokeWidth: 4 });
+        }
       }
     }
     ctx.restore();

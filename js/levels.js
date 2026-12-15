@@ -23,6 +23,7 @@ const WORLDS = [
   { name: 'Sorbet Summit', theme: 'ice', color: '#8a6aff' },
   { name: 'Caramel Canyon', theme: 'caramel', color: '#e07a1a' },
   { name: "Baron Von Bland's Factory", theme: 'factory', color: '#6a6a72' },
+  { name: 'Secret Sugar Stars', theme: 'cake', color: '#ffb300', bonus: true },
 ];
 
 const LEVELS = [
@@ -901,10 +902,23 @@ function finalizeLevels() {
   for (const L of LEVELS) {
     const [w, n] = L.id.split('-').map(Number);
     L.world = w; L.num = n;
-    L.castle = n === 4;
+    L.castle = n === 4 && !L.bonus;
     if (L.castle && !L.music) L.music = w === 6 ? 'factory' : 'castle';
   }
   LEVELS.sort((a, b) => a.world - b.world || a.num - b.num);
 }
 
-if (typeof module !== 'undefined') module.exports = { LEVELS, WORLDS, finalizeLevels };
+// Progress helpers (the 72 golden ingredients only count the 24 main levels)
+const Progress = {
+  mainLevels() { return LEVELS.filter(l => !l.bonus); },
+  maxIngredients() { return this.mainLevels().length * 3; },
+  ingredients(save) {
+    let n = 0;
+    LEVELS.forEach((l, i) => { if (!l.bonus) n += ((save.ingredients || {})[i] || []).filter(Boolean).length; });
+    return n;
+  },
+  goldStar(save, i) { const g = (save.ingredients || {})[i]; return !!g && g.every(Boolean); },
+  bonusUnlocked(save) { return this.ingredients(save) >= this.maxIngredients(); },
+};
+
+if (typeof module !== 'undefined') module.exports = { LEVELS, WORLDS, finalizeLevels, Progress };
