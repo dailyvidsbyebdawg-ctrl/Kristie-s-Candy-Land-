@@ -345,18 +345,72 @@ const App = {
 
 // The in-level screen wraps a Game
 class PlayScreen {
-  constructor(app, game) { this.app = app; this.game = game; }
+  constructor(app, game) {
+    this.app = app; this.game = game;
+    // first time in the first level: a short controls tutorial
+    this.tutorial = game.levelIndex === 0 && app.save && !app.save.tutorialSeen ? { t: 0 } : null;
+  }
   enter() {}
   update(dt) {
+    if (this.tutorial) { this.updateTutorial(dt); return; }
     if (Input.pressed('pause') && this.game.state === 'play') { this.app.pause(); return; }
     this.game.update(dt, Input);
+  }
+  updateTutorial(dt) {
+    const tu = this.tutorial;
+    tu.t += dt;
+    document.body.classList.add('tut');
+    if (tu.t < 0.9) { Input.pointer.clicked = false; return; }   // so a held button doesn't skip it instantly
+    if (Input.pressed('confirm') || Input.pressed('jump') || Input.pressed('pause') || Input.takeClick()) {
+      AudioSys.sfx('confirm');
+      this.tutorial = null;
+      document.body.classList.remove('tut');
+      this.app.save.tutorialSeen = true;
+      if (this.app.slot >= 0) this.app.writeSaves();
+    }
   }
   render(ctx) {
     const app = this.app;
     this.game.render(ctx, app.S, app.viewW, app.viewH);
     ctx.save(); ctx.setTransform(app.S, 0, 0, app.S, 0, 0);
     HUD.render(ctx, this.game, app.viewW);
+    if (this.tutorial) this.renderTutorial(ctx, app.viewW, app.viewH);
     ctx.restore();
+  }
+  renderTutorial(ctx, W, H) {
+    const t = this.tutorial.t;
+    const a = Math.min(1, t / 0.3);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = 'rgba(60,10,40,0.55)'; ctx.fillRect(0, 0, W, H);
+    const dev = Input.usingTouch ? 'touch' : Input.lastDevice === 'gamepad' ? 'gamepad' : 'keyboard';
+    const rows = {
+      touch: [['◀  ▶', 'Move left and right'], ['A', 'Jump. Hold it to jump higher (and to swim)'], ['B', 'Hold to run. With the Magic Whisk, tap to throw cookies'], ['II', 'Pause']],
+      keyboard: [['← →', 'Move left and right (or A / D)'], ['Space', 'Jump. Hold it to jump higher (also Z / W)'], ['Shift', 'Hold to run. With the Magic Whisk, tap to throw cookies (also X)'], ['Esc', 'Pause']],
+      gamepad: [['D-pad', 'Move left and right'], ['A', 'Jump. Hold it to jump higher'], ['X', 'Hold to run. With the Magic Whisk, tap to throw cookies'], ['Start', 'Pause']],
+    }[dev];
+    const pw = Math.min(W - 30, 640), ph = 170 + rows.length * 46;
+    const px = W / 2 - pw / 2, py = Math.max(8, H / 2 - ph / 2 - (Input.usingTouch ? 40 : 0));
+    const k = U.easeOutBack(Math.min(1, t / 0.4));
+    ctx.save(); ctx.translate(W / 2, py + ph / 2); ctx.scale(k, k); ctx.translate(-W / 2, -(py + ph / 2));
+    Art.panel(ctx, px, py, pw, ph);
+    Art.text(ctx, 'How to play', W / 2, py + 56, 26, { color: '#c2407e', shadow: false });
+    rows.forEach(([key, what], i) => {
+      const y = py + 100 + i * 46;
+      const bw = Math.max(54, Art.textWidth(ctx, key, 16) + 22);
+      ctx.fillStyle = key === 'A' ? '#ff4f9a' : key === 'B' || key === 'X' ? '#a259ff' : '#ff8fc3';
+      Art.rr(ctx, px + 58, y - 16, bw, 32, 16); ctx.fill();
+      Art.text(ctx, key, px + 58 + bw / 2, y, 16, { shadow: false });
+      const lines = Art.wrap(ctx, what, pw - bw - 140, 15, 600);
+      lines.slice(0, 2).forEach((l, j) => Art.text(ctx, l, px + 74 + bw, y + (j - (lines.length - 1) / 2) * 18, 15, { align: 'left', color: '#7a3e5b', shadow: false, weight: 600 }));
+    });
+    Art.text(ctx, 'Stomp the soured sweets to cure them, and bop sprinkle blocks from below!', W / 2, py + ph - 70, 13, { color: '#a0607e', shadow: false, weight: 600 });
+    if (t > 0.9) {
+      const pulse = 0.75 + 0.25 * Math.sin(t * 6);
+      ctx.globalAlpha = a * pulse;
+      Art.text(ctx, dev === 'touch' ? 'Tap to start!' : dev === 'gamepad' ? 'Press A to start!' : 'Press Space to start!', W / 2, py + ph - 46, 17, { color: '#ff4f9a', shadow: false });
+    }
+    ctx.restore();
+    ctx.globalAlpha = 1;
   }
 }
 
@@ -366,9 +420,11 @@ class PlayScreen {
   for (const ev of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick', 'contextmenu', 'selectstart', 'dragstart']) {
     document.addEventListener(ev, stop, { passive: false });
   }
-  document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 || (e.scale !== undefined && e.scale !== 1)) stop(e); }, { passive: false });
-  // long presses and quick double taps on the page (not handled by game buttons) are cancelled
-  document.addEventListener('touchstart', (e) => { if (e.touches.length > 1) stop(e); }, { passive: false });
+  // Cancelling every touchstart/touchmove stops iOS from starting its long-press loupe, text
+  // selection or zoom while a button is held. The game itself listens to pointer events,
+  // which still fire, so buttons, menus and taps keep working.
+  document.addEventListener('touchstart', stop, { passive: false });
+  document.addEventListener('touchmove', stop, { passive: false });
   let lastEnd = 0;
   document.addEventListener('touchend', (e) => {
     const now = Date.now();
