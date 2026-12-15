@@ -12,11 +12,11 @@ const FONT = "'Fredoka', 'Trebuchet MS', 'Arial Rounded MT Bold', sans-serif";
 const ASSET_LIST = {
   // ---- Kristie (bottom-centre anchored)
   sprites: {
-    kristie_small_idle: 2, kristie_small_run: 4, kristie_small_jump: 1, kristie_small_fall: 1,
+    kristie_small_idle: 2, kristie_small_walk: 8, kristie_small_run: 8, kristie_small_jump: 1, kristie_small_fall: 1,
     kristie_small_skid: 1, kristie_small_cheer: 1, kristie_small_dead: 1, kristie_small_swim: 2,
-    kristie_big_idle: 2, kristie_big_run: 4, kristie_big_jump: 1, kristie_big_fall: 1,
+    kristie_big_idle: 2, kristie_big_walk: 8, kristie_big_run: 8, kristie_big_jump: 1, kristie_big_fall: 1,
     kristie_big_skid: 1, kristie_big_cheer: 1, kristie_big_swim: 2,
-    kristie_power_idle: 2, kristie_power_run: 4, kristie_power_jump: 1, kristie_power_fall: 1,
+    kristie_power_idle: 2, kristie_power_walk: 8, kristie_power_run: 8, kristie_power_jump: 1, kristie_power_fall: 1,
     kristie_power_skid: 1, kristie_power_cheer: 1, kristie_power_swim: 2, kristie_power_throw: 1,
     // enemies
     sourball_walk: 2, sourball_squash: 1,
@@ -109,6 +109,16 @@ const Art = {
       }
     }
     return Promise.all(jobs);
+  },
+
+  // Number of frames that actually loaded, counting from frame 0 (an animation can ship with
+  // fewer frames than ASSET_LIST allows, e.g. the old 4-frame run while the 8-frame one is made).
+  frameCount(key) {
+    const arr = this.images[key];
+    if (!arr) return 0;
+    let n = 0;
+    while (n < arr.length && arr[n]) n++;
+    return n;
   },
 
   img(key, frame) {

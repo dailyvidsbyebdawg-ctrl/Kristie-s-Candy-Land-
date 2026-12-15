@@ -657,7 +657,7 @@ class CreditsScreen {
     parade.forEach((k, i) => {
       const x = ((this.t * 60 + i * 80) % (W + 160)) - 80, gy = H - 12 - Math.abs(Math.sin(this.t * 5 + i)) * 6;
       ctx.save(); ctx.translate(x, gy);
-      if (k === 'kristie') Art.sprite(ctx, 'kristie_small_run', Math.floor(this.t * 10) % 4, 0, 0, 32, 42, false, PH.kristie, { pose: 'run', phase: this.t * 2, t: this.t });
+      if (k === 'kristie') Art.sprite(ctx, 'kristie_small_run', Math.floor(this.t * 10) % Math.max(1, Art.frameCount('kristie_small_run')), 0, 0, 32, 42, false, PH.kristie, { pose: 'run', phase: this.t * 2, t: this.t });
       else if (k === 'baron') Art.sprite(ctx, 'baron_happy', 0, 0, 0, 24, 60, true, PH.baronStand, { mood: 'happy', cake: true });
       else drawSweet(ctx, k, 0, k === 'taffybat' ? -30 : 0, Math.floor(this.t * 6) % 2, { happy: true, flip: true, variant: i % 3 });
       ctx.restore();

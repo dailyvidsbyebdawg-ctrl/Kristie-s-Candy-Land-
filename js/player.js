@@ -219,7 +219,8 @@ class Player {
     if (this.y > level.pxH + 40) this.game.killPlayer('fall');
 
     // animation
-    if (this.onGround) this.runPhase += Math.abs(this.vx) * dt * 0.045;
+    // animation clock in frames: ~9 fps at a slow walk up to ~14 fps at full sprint
+    if (this.onGround && Math.abs(this.vx) > 12) this.runPhase += dt * (6 + Math.abs(this.vx) / PHYS.runMax * 8);
   }
 
   pose() {

@@ -1,0 +1,87 @@
+KRISTIE'S CANDY LAND: NEW WALK & RUN ANIMATION FOR ASTRA
+==========================================================
+
+Why: the current run cycle only has 4 frames, and they're really just 2 poses
+(legs apart / legs together) flipping back and forth, so Kristie looks jittery.
+This replaces it with smooth 8-frame cycles, plus a separate 8-frame walk.
+
+48 images in total: 2 animations x 8 frames x 3 forms.
+They go in: assets/sprites/
+
+
+FORMS AND SIZES (same as before)
+--------------------------------
+- small: Kristie's normal chibi form. 128 x 168 PNG.
+- big:   after eating a Cupcake (taller, less chibi). 160 x 264 PNG.
+- power: big form with a PURPLE dress and RED-AND-WHITE OVEN MITTS. 160 x 264 PNG.
+
+Look: white puffy chef's hat with a pink band, brown ponytail, rosy cheeks,
+pink dress (purple in power form), white apron with a pink heart, white
+stockings, dark pink shoes. Match the existing Kristie sprites exactly.
+
+
+FILE NAMES (frames 0 to 7)
+--------------------------
+kristie_small_walk_0.png ... kristie_small_walk_7.png
+kristie_small_run_0.png  ... kristie_small_run_7.png
+kristie_big_walk_0.png   ... kristie_big_walk_7.png
+kristie_big_run_0.png    ... kristie_big_run_7.png
+kristie_power_walk_0.png ... kristie_power_walk_7.png
+kristie_power_run_0.png  ... kristie_power_run_7.png
+
+(The new run files replace the old run_0 to run_3 files.)
+
+
+RULES THAT STOP THE JITTER (most important)
+-------------------------------------------
+1. Same canvas size for every frame of a form, transparent background.
+2. Kristie FACES RIGHT. The game mirrors her for running left.
+3. Fixed baseline: in every frame, the foot that's on the ground touches the
+   bottom edge of the image. For frames where both feet are off the ground
+   (run only), keep the lowest foot within about 6 px of the bottom.
+4. Fixed centre: keep her hips/torso centred left-to-right at the same
+   x position in every frame. The legs and arms swing; the body doesn't
+   slide around inside the canvas.
+5. Same scale, proportions, outline thickness and colours in every frame.
+   Only the pose changes.
+6. Gentle bob only: the head/body should rise and fall by no more than
+   about 4-6 px (small) or 6-10 px (big/power) across the cycle. Lowest on
+   contact frames, highest on passing/airborne frames.
+7. Ponytail, apron and dress hem follow through: they lag a frame behind the
+   body and swing slightly, which makes motion look smooth.
+8. The cycle must loop: frame 7 flows naturally back into frame 0.
+
+
+WALK CYCLE (8 frames): calm, cheerful stroll, arms swinging gently
+------------------------------------------------------------------
+0  Contact: right leg forward, heel touching down; left leg back; left arm forward.
+1  Down: weight drops onto the right leg, knee slightly bent (lowest point).
+2  Passing: left leg swings past the right leg; body at its highest point.
+3  Up: pushing off the right toe, left leg reaching forward.
+4  Contact: LEFT leg forward, heel touching down; right leg back; right arm forward.
+5  Down: weight onto the left leg (lowest point).
+6  Passing: right leg swings past the left; highest point.
+7  Up: pushing off the left toe, right leg reaching forward (loops to 0).
+
+
+RUN CYCLE (8 frames): energetic, happy sprint, leaning forward slightly, big arm pumps
+-------------------------------------------------------------------------------------
+0  Contact: right foot lands under her body; left leg trailing behind.
+1  Down: right knee bends to absorb the landing (lowest point, slight squash).
+2  Push-off: right leg straightens and pushes back; left knee drives forward and up.
+3  Airborne: both feet off the ground, legs spread (highest point, slight stretch).
+4  Contact: LEFT foot lands under her body; right leg trailing.
+5  Down: left knee bends (lowest point).
+6  Push-off: left leg pushes back; right knee drives forward.
+7  Airborne: both feet off the ground (loops to 0).
+
+Arms always swing opposite to the legs (right leg forward = left arm forward).
+In power form, the oven mitts pump with the arms. Keep a big smile on the run.
+
+
+TESTING
+-------
+The game already supports these: drop them in assets/sprites/ and they load
+automatically. Below running speed Kristie uses the walk cycle, at speed she
+uses the run cycle. Open index.html?level=1-1 (or ?level=1-1&power=big /
+&power=power) to check each form.

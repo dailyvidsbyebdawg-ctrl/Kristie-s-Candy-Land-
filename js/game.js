@@ -610,16 +610,18 @@ class Game {
     if (p.hurtT > 0 && Math.floor(p.hurtT * 20) % 2 === 0) return;
     const pose = p.pose();
     const form = p.power === 'cookie' ? 'power' : p.big ? 'big' : 'small';
-    const key = `kristie_${form}_${pose === 'dead' && form !== 'small' ? 'fall' : pose}`;
-    const frames = Art.images[key] ? Art.images[key].length : 1;
+    let key = `kristie_${form}_${pose === 'dead' && form !== 'small' ? 'fall' : pose}`;
+    // a separate walk cycle is used below running speed when its frames exist
+    if (pose === 'run' && Math.abs(p.vx) < 235 && Art.frameCount(`kristie_${form}_walk`) > 0) key = `kristie_${form}_walk`;
+    const frames = Math.max(1, Art.frameCount(key));
     let frame = 0;
-    if (pose === 'run') frame = Math.floor(p.runPhase * 4) % 4;
+    if (pose === 'run') frame = Math.floor(p.runPhase) % frames;
     else if (pose === 'idle') frame = Math.floor(this.t * 2) % 2;
     else if (pose === 'swim') frame = p.swimStroke > 0 ? 1 : 0;
     const w = p.big ? 40 : 32, h = p.big ? 66 : 42;
     const flip = p.facing < 0;
     Art.sprite(ctx, key, frame % frames, p.cx, p.bottom + 1, w, h, flip, PH.kristie, {
-      pose, big: p.big, power: p.power === 'cookie', phase: p.runPhase, t: this.t, rainbow: p.starT > 0,
+      pose, big: p.big, power: p.power === 'cookie', phase: p.runPhase / 8, t: this.t, rainbow: p.starT > 0,
     });
   }
 

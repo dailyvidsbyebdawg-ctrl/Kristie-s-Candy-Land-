@@ -40,7 +40,8 @@ Three forms:
 | File name (add `_0`, `_1`…) | Frames | What it shows |
 |---|---|---|
 | `kristie_small_idle` | 2 | Standing, gentle breathing / blink |
-| `kristie_small_run` | 4 | Run cycle |
+| `kristie_small_walk` | 8 | Walk cycle (see the run-animation brief for poses and alignment) |
+| `kristie_small_run` | 8 | Run cycle (see the run-animation brief) |
 | `kristie_small_jump` | 1 | Rising, one arm up |
 | `kristie_small_fall` | 1 | Falling, arms out |
 | `kristie_small_skid` | 1 | Skidding to turn around, leaning back |
@@ -48,14 +49,16 @@ Three forms:
 | `kristie_small_dead` | 1 | Dizzy "oh no!" face, arms up (losing a life) |
 | `kristie_small_swim` | 2 | Swimming: frame 0 glide, frame 1 stroke |
 | `kristie_big_idle` | 2 | as above, big form |
-| `kristie_big_run` | 4 | |
+| `kristie_big_walk` | 8 | |
+| `kristie_big_run` | 8 | |
 | `kristie_big_jump` | 1 | |
 | `kristie_big_fall` | 1 | |
 | `kristie_big_skid` | 1 | |
 | `kristie_big_cheer` | 1 | |
 | `kristie_big_swim` | 2 | |
 | `kristie_power_idle` | 2 | as above, power form (purple dress, oven mitts) |
-| `kristie_power_run` | 4 | |
+| `kristie_power_walk` | 8 | |
+| `kristie_power_run` | 8 | |
 | `kristie_power_jump` | 1 | |
 | `kristie_power_fall` | 1 | |
 | `kristie_power_skid` | 1 | |
