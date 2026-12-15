@@ -212,6 +212,29 @@ class MachineBoss extends Boss {
     this.lowY = groundY - this.h - 36;
   }
   get speedMul() { return [0, 1, 1.25, 1.5][this.phase]; }
+
+  // ---- attack animation: windup 0.18s, charge 0.20s, release 0.13s, recovery 0.19s.
+  // The projectile appears as recovery begins (0.51s), from the spot where the art shows it.
+  startAttack(release) { this.anim = { t: 0, release, fired: false }; }
+  updateAnim(dt) {
+    const a = this.anim;
+    if (!a) return;
+    a.t += dt;
+    if (!a.fired && a.t >= 0.51) { a.fired = true; if (a.release) a.release(); }
+    if (a.t >= 0.7) this.anim = null;
+  }
+  attackFrame() { const t = this.anim ? this.anim.t : 0; return t < 0.18 ? 0 : t < 0.38 ? 1 : t < 0.51 ? 2 : 3; }
+  // a point given in the left-facing art's own units (draw size = hitbox + 12) -> world position
+  releasePoint(px, py) {
+    const dw = this.w + 12, dh = this.h + 12;
+    const left = this.cx - dw / 2, top = this.y + this.h - dh;
+    return { x: this.dir > 0 ? left + dw - px : left + px, y: top + py };
+  }
+  damage(n) {
+    const hit = super.damage(n);
+    if (hit) this.anim = null;   // an interrupted attack never fires
+    return hit;
+  }
   // can she hurt it by stomping right now?
   vulnerable() {
     if (this.type === 'tank' || this.type === 'walker' || this.type === 'cannon') return this.state === 'stunned';
@@ -225,6 +248,7 @@ class MachineBoss extends Boss {
     if (this.hurtT > 0) this.hurtT -= dt;
     if (this.talkT > 0) this.talkT -= dt;
     if (this.state === 'wait') return;
+    this.updateAnim(dt);
     if (this.state === 'flee' || this.state === 'defeated') {
       // leave the screen like the copter does
       if (this.state === 'flee') {
@@ -266,7 +290,10 @@ class MachineBoss extends Boss {
       if (this.x < L) { this.x = L; this.dir = 1; }
       if (this.x > R) { this.x = R; this.dir = -1; }
       this.actT -= dt;
-      if (this.actT <= 0) { this.actT = 1.9 / this.speedMul; g.bossLob(this.cx, this.y - 6, p.cx, 'fudge', 0); }
+      if (this.actT <= 0 && !this.anim) {
+        this.actT = 1.9 / this.speedMul;
+        this.startAttack(() => { const r = this.releasePoint(9, 27); g.bossLob(r.x, r.y, g.player.cx, 'fudge', 0); });
+      }
       if (this.stateT > 3.6) { this.setState('windup'); this.dir = p.cx < this.cx ? -1 : 1; }
     } else if (this.state === 'windup') {
       this.shake = 2;
@@ -295,7 +322,7 @@ class MachineBoss extends Boss {
       if (this.actT <= 0) {
         this.actT = 2.8 / this.speedMul;
         const bats = g.enemies.filter(e => e.kind === 'taffybat' && !e.dead).length;
-        if (bats < 2 + this.phase) g.spawnBat(this.cx, this.y + this.h);
+        if (bats < 2 + this.phase) this.startAttack(() => { const r = this.releasePoint(49, 79); g.spawnBat(r.x, r.y - 10); });
       }
       if (this.stateT > 5.2 / this.speedMul) { this.setState('descend'); g.sfx('swoop'); }
     } else if (this.state === 'descend') {
@@ -318,7 +345,10 @@ class MachineBoss extends Boss {
       this.y = ground;
       this.dir = p.cx < this.cx ? -1 : 1;
       this.x = U.clamp(this.x + this.dir * 60 * this.speedMul * dt, L, R);
-      if (this.stateT > 2.6 / this.speedMul) { this.setState('leap'); this.vy = -760; this.leapDir = this.dir; g.sfx('jumpBig'); }
+      if (this.stateT > 2.6 / this.speedMul) { this.setState('crouch'); this.leapDir = this.dir; }
+    } else if (this.state === 'crouch') {
+      this.y = ground;
+      if (this.stateT > 0.18) { this.setState('leap'); this.vy = -760; g.sfx('jumpBig'); }
     } else if (this.state === 'leap') {
       this.vy += 1500 * dt;
       this.y += this.vy * dt;
@@ -341,12 +371,11 @@ class MachineBoss extends Boss {
     this.y = ground;
     if (this.state === 'volley') {
       this.dir = p.cx < this.cx ? -1 : 1;
-      if (this.stateT > 0.5 + this.shots * 0.4 && this.shots < 3 + this.phase) {
+      if (!this.anim && this.stateT > 0.4 + this.shots * 0.8 && this.shots < 3 + this.phase) {
         this.shots++;
-        g.bossLob(this.cx + this.dir * 30, this.y + 8, p.cx + (Math.random() - 0.5) * 120, 'gumball', 2);
-        g.sfx('shoot');
+        this.startAttack(() => { const r = this.releasePoint(8, 47); g.bossLob(r.x, r.y, g.player.cx + (Math.random() - 0.5) * 120, 'gumball', 2); });
       }
-      if (this.shots >= 3 + this.phase && this.stateT > 0.9 + this.shots * 0.4) { this.shots = 0; this.setState('stunned'); g.sfx('crack'); }
+      if (this.shots >= 3 + this.phase && !this.anim) { this.shots = 0; this.setState('stunned'); g.sfx('crack'); }
     } else if (this.state === 'stunned') {
       // overheated: steam pours out, stomp it now!
       if (Math.random() < 0.4) g.puff(this.x + 20 + Math.random() * (this.w - 40), this.y, '#ffffff');

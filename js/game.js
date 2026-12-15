@@ -884,11 +884,19 @@ class Game {
     let frame = Math.floor(this.t * 20) % 2, dw = b.w + 16, dh = b.h + 14, flip = false;
     if (b.type && b.type !== 'copter') {
       // machine art if Astra's images exist, otherwise the Baron's copter art stands in
-      const st = b.state === 'stunned' || (b.type === 'blimp' && b.state === 'dive') ? '_stunned' : hurt ? '_hurt' : '';
-      const mk = 'boss_' + b.type + st;
-      if (Art.img(mk, 0) || Art.img('boss_' + b.type, 0)) {
-        key = Art.img(mk, 0) ? mk : 'boss_' + b.type;
-        frame = st ? 0 : Math.floor(this.t * 6) % 2;
+      const base = 'boss_' + b.type;
+      if (Art.img(base, 0)) {
+        // pick the machine's picture for what it's doing right now
+        let k = base, f = Math.floor(this.t / 0.16) % 2;
+        const atk = (n) => { if (Art.img(base + '_attack', n)) { k = base + '_attack'; f = n; } };
+        if (b.state === 'hurt' || b.hurtT > 0) { k = base + '_hurt'; f = 0; }
+        else if (b.type === 'walker' && b.state === 'crouch') atk(0);
+        else if (b.type === 'walker' && b.state === 'leap') atk(1);
+        else if (b.type === 'walker' && b.state === 'stunned' && b.stateT < 0.32) atk(b.stateT < 0.13 ? 2 : 3);
+        else if (b.state === 'stunned' || (b.type === 'blimp' && b.state === 'dive')) { k = base + '_stunned'; f = 0; }
+        else if (b.anim) atk(b.attackFrame());
+        if (!Art.img(k, f)) { k = base; f = 0; }
+        key = k; frame = f;
         dw = b.w + 12; dh = b.h + 12; flip = b.dir > 0;
       }
     }

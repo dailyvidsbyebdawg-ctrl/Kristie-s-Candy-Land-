@@ -47,6 +47,8 @@ const ASSET_LIST = {
     // unique castle bosses (frames 0-1 moving, plus hurt and stunned)
     boss_tank: 2, boss_tank_hurt: 1, boss_tank_stunned: 1, boss_blimp: 2, boss_blimp_hurt: 1, boss_blimp_stunned: 1,
     boss_walker: 2, boss_walker_hurt: 1, boss_walker_stunned: 1, boss_cannon: 2, boss_cannon_hurt: 1, boss_cannon_stunned: 1,
+    // attack animations: windup, charge, release, recovery
+    boss_tank_attack: 4, boss_blimp_attack: 4, boss_walker_attack: 4, boss_cannon_attack: 4,
     // Cookbook illustrations, one per recipe (recipe_1_1 ... recipe_7_3)
     recipe_1_1: 1, recipe_1_2: 1, recipe_1_3: 1, recipe_1_4: 1, recipe_2_1: 1, recipe_2_2: 1, recipe_2_3: 1, recipe_2_4: 1, recipe_3_1: 1, recipe_3_2: 1, recipe_3_3: 1, recipe_3_4: 1, recipe_4_1: 1, recipe_4_2: 1, recipe_4_3: 1, recipe_4_4: 1, recipe_5_1: 1, recipe_5_2: 1, recipe_5_3: 1, recipe_5_4: 1, recipe_6_1: 1, recipe_6_2: 1, recipe_6_3: 1, recipe_6_4: 1, recipe_7_1: 1, recipe_7_2: 1, recipe_7_3: 1,
   },
