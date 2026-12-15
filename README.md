@@ -1,0 +1,104 @@
+# Kristie's Candy Land 🧁
+
+*A sweet side-scrolling platformer.*
+
+Baron Von Bland has stolen the **Secret Candy Cookbook** and torn out its pages, and his
+Bland-ifier has turned Candy Land's friendly sweets sour. Help **Kristie**, the kindest
+baker in the land, cross six worlds, recover every recipe, and find out why the Baron hates
+sweets so much.
+
+**Play it in your browser:** `https://dailyvidsbyebdawg-ctrl.github.io/Kristie-s-Candy-Land-/`
+(after GitHub Pages is turned on — see below).
+
+## The game
+
+- **6 worlds, 24 levels.** Each world has three levels and a castle where the Baron fights you.
+  - World 1 **Frosting Fields**: layer-cake hills, cupcakes, marshmallow springs
+  - World 2 **Chocolate Caverns**: hot-fudge pools, crumbling cookies, rock-candy spikes
+  - World 3 **Cotton Candy Skies**: clouds, gumball balloons, taffy bats
+  - World 4 **Sorbet Summit**: slippery ice, falling icicles, an underwater soda level
+  - World 5 **Caramel Canyon**: gumball cannons, rolling stale donuts, a lemonade lagoon
+  - World 6 **Baron Von Bland's Factory**: conveyor belts, grey gruel, and the final battle
+- **Power-ups:** Cupcake (grow big and break wafer bricks), Magic Whisk (throw bouncing
+  cookies), Rainbow Lollipop (sugar-rush invincibility), Cherry (extra life).
+- **Collectibles:** peppermints (100 = extra life) and **3 hidden Golden Ingredients per
+  level** (72 in all).
+- **Features:** checkpoints, 3 save files, world map, story intro and ending, options,
+  original chiptune soundtrack, and keyboard, gamepad and touch controls.
+
+## Controls
+
+| Action | Keyboard | Gamepad | Touch |
+|---|---|---|---|
+| Move | ← → / A D | D-pad / left stick | ◀ ▶ |
+| Jump (hold to go higher) / swim | Space, Z, W, ↑ | A | A |
+| Run / throw cookies | Shift, X | X / B | B |
+| Pause | Esc, P | Start | II |
+| Mute music | M | | |
+
+## Turning on GitHub Pages (one time)
+
+1. On GitHub, open the repository → **Settings** → **Pages**.
+2. Under **Build and deployment**, set **Source** to **Deploy from a branch**.
+3. Choose the branch with the game on it (e.g. `main`) and the **/ (root)** folder, then **Save**.
+4. After a minute the game is live at `https://dailyvidsbyebdawg-ctrl.github.io/Kristie-s-Candy-Land-/`.
+
+## Running it locally
+
+It's plain HTML, CSS and JavaScript with nothing to install. Serve the folder with any static server:
+
+```sh
+python3 -m http.server 8000
+# then open http://localhost:8000/
+```
+
+Tip: `http://localhost:8000/?level=3-2` jumps straight into a level (add `&power=power`
+to start with cookie power). Nothing is saved in this mode.
+
+## Art
+
+All art is currently **code-drawn placeholders**. Final images can be dropped into `assets/`
+with no code changes. See **[ASSETS.md](ASSETS.md)** for the full list of 175 images,
+with sizes, frame counts and descriptions.
+
+## For developers
+
+```
+index.html          page + touch buttons
+css/style.css       layout, font, touch controls
+js/config.js        physics tuning, tile types, world themes
+js/levels.js        level format + worlds list + levels 1-1, 2-1, 3-1, 4-1, 5-1, 6-4
+js/worlds.js        the other 18 levels
+js/level.js         level parsing and tile queries
+js/physics.js       collision
+js/player.js        Kristie
+js/enemies.js       enemies
+js/items.js         items, cookies, moving platforms, particles
+js/boss.js          Baron Von Bland
+js/game.js          gameplay for one level
+js/art.js           drawing helpers + asset loading (ASSET_LIST)
+js/sprites.js       placeholder character/item art
+js/tiles.js         tile rendering
+js/backgrounds.js   parallax backgrounds
+js/music.js         the soundtrack (note data)
+js/audio.js         WebAudio synth + sound effects
+js/hud.js           in-level HUD
+js/screens.js       menus, map, story, ending, credits
+js/main.js          boot, game loop, saves, screen flow
+tools/verify-levels.js   bot that proves every level can be finished
+```
+
+Levels are ASCII maps; the legend is at the top of `js/levels.js`. After editing a level, run:
+
+```sh
+node tools/verify-levels.js          # all levels
+node tools/verify-levels.js 5        # just one (index in level order)
+```
+
+The bot plays each level with the real physics as small Kristie, ignoring enemies, and
+reports `OK` or where it got stuck.
+
+## Credits
+
+Game design, code and music made with Claude Code. Font: [Fredoka](https://github.com/hafontia/Fredoka-One)
+(SIL Open Font License, see `fonts/OFL-LICENSE.txt`).

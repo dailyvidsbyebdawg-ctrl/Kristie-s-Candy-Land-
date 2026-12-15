@@ -169,16 +169,28 @@ const Tiles = {
 
   liquid(g, th, top, frame) {
     const t = THEMES[th];
-    g.fillStyle = t.liquid; g.fillRect(0, top ? 8 : 0, 32, top ? 24 : 32);
-    if (top) {
-      g.fillStyle = t.liquidTop;
-      g.beginPath(); g.moveTo(0, 32);
-      for (let x = 0; x <= 32; x += 2) g.lineTo(x, 8 + Math.sin((x / 32) * Math.PI * 2 + frame * Math.PI / 4) * 3);
-      g.lineTo(32, 32); g.closePath(); g.fill();
-      g.fillStyle = t.liquid; g.fillRect(0, 16, 32, 16);
-      // bubbles
-      Art.circle(g, (frame * 5) % 32, 18, 2, 'rgba(255,255,255,0.25)');
+    const body = g.createLinearGradient(0, 0, 0, 32);
+    body.addColorStop(0, t.liquidTop); body.addColorStop(1, t.liquid);
+    if (!top) {
+      g.fillStyle = t.liquid; g.fillRect(0, 0, 32, 32);
+      g.fillStyle = 'rgba(255,255,255,0.08)';
+      g.fillRect(0, (frame * 4) % 32, 32, 3);
+      return;
     }
+    const wave = (x) => 9 + Math.sin((x / 32) * Math.PI * 2 + frame * Math.PI / 4) * 3;
+    g.fillStyle = body;
+    g.beginPath(); g.moveTo(0, 32);
+    for (let x = 0; x <= 32; x += 2) g.lineTo(x, wave(x));
+    g.lineTo(32, 32); g.closePath(); g.fill();
+    // glossy highlight along the surface
+    g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 2;
+    g.beginPath();
+    for (let x = 0; x <= 32; x += 2) { const y = wave(x) + 2; x ? g.lineTo(x, y) : g.moveTo(x, y); }
+    g.stroke();
+    // popping bubbles
+    const bx = (frame * 7) % 28 + 2, by = 20 - (frame % 4) * 2;
+    Art.circle(g, bx, by, 2.5, 'rgba(255,255,255,0.45)');
+    Art.circle(g, (bx + 15) % 30, 26 - (frame % 3), 1.8, 'rgba(255,255,255,0.35)');
   },
 
   water(g, top, frame) {
@@ -302,7 +314,7 @@ const Tiles = {
             break;
           }
           case 'g': c = this.tileCanvas('cannon', 0, (g) => this.cannon(g)); break;
-          case '(': c = this.tileCanvas('conveyor', (conveyorFrame >> 1) % 4, (g) => this.conveyor(g, conveyorFrame, -1), 'L' + conveyorFrame); break;
+          case '(': c = this.tileCanvas('conveyor', 3 - ((conveyorFrame >> 1) % 4), (g) => this.conveyor(g, conveyorFrame, -1), 'L' + conveyorFrame); break;
           case ')': c = this.tileCanvas('conveyor', (conveyorFrame >> 1) % 4, (g) => this.conveyor(g, conveyorFrame, 1), 'R' + conveyorFrame); break;
         }
         if (!c) continue;

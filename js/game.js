@@ -616,8 +616,12 @@ class Game {
       }
       case 'donut': {
         const sq = e.squashT > 0;
-        const used = Art.sprite(ctx, sq ? 'donut_squash' : 'donut_roll', 0, e.cx, e.y + e.h + 1, 32, 32, false, PH.donut, { squash: sq, spin: e.spin });
-        if (used && !sq) { /* rotation for image handled below */ }
+        if (!sq && Art.img('donut_roll', 0)) {
+          // final art rolls: rotate the image around its centre
+          ctx.save(); ctx.translate(e.cx, e.y + e.h / 2); ctx.rotate(e.spin);
+          Art.sprite(ctx, 'donut_roll', 0, 0, 16, 32, 32, false, null);
+          ctx.restore();
+        } else Art.sprite(ctx, sq ? 'donut_squash' : 'donut_roll', 0, e.cx, e.y + e.h + 1, 32, 32, false, PH.donut, { squash: sq, spin: e.spin });
         break;
       }
       case 'jellybean': {

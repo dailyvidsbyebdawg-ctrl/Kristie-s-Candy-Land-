@@ -35,6 +35,16 @@ const App = {
     const start = () => {
       this.screen = new TitleScreen(this);
       this.screen.enter();
+      // Practice / testing shortcut: index.html?level=3-2 jumps straight into a level (nothing is saved)
+      const q = new URLSearchParams(location.search).get('level');
+      const qi = q ? LEVELS.findIndex(l => l.id === q) : -1;
+      if (qi >= 0) {
+        this.slot = -1;
+        this.save = this.newSave();
+        this.save.unlocked = LEVELS.length - 1;
+        this.session = { lives: 5, score: 0, candies: 0, power: new URLSearchParams(location.search).get('power') || 'small' };
+        this.startLevel(qi);
+      }
       this.last = performance.now();
       requestAnimationFrame((t) => this.frame(t));
     };

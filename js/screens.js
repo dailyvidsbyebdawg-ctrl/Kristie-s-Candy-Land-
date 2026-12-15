@@ -223,7 +223,7 @@ class TitleScreen {
       Art.text(ctx, Input.usingTouch ? 'Tap to start!' : 'Press Enter or Space to start!', W / 2, H * 0.68, 26, { stroke: '#c2407e', strokeWidth: 6 });
       ctx.globalAlpha = 1;
     } else {
-      this.menu.render(ctx, W / 2, H * 0.47, 250, 46, 12);
+      this.menu.render(ctx, W / 2, Math.max(H * 0.5, 215), 240, 38, 9);
     }
     Art.text(ctx, 'v1.0  •  A sweet adventure', W / 2, H - 14, 12, { color: 'rgba(255,255,255,0.85)', shadow: false });
     ctx.restore();
@@ -567,7 +567,7 @@ class MapScreen {
       const mx = (a.x + b.x) / 2, my = Math.min(a.y, b.y) - 40;
       kp = { x: (1 - k) * (1 - k) * a.x + 2 * (1 - k) * k * mx + k * k * b.x, y: (1 - k) * (1 - k) * a.y + 2 * (1 - k) * k * my + k * k * b.y };
     }
-    ctx.save(); ctx.translate(kp.x, kp.y - 22 - Math.abs(Math.sin(this.t * 6)) * 4);
+    ctx.save(); ctx.translate(kp.x, kp.y - 30 - Math.abs(Math.sin(this.t * 6)) * 4);
     Art.sprite(ctx, 'kristie_small_idle', 0, 0, 0, 32, 42, this.walk && this.walk.to < this.walk.from, PH.kristie, { pose: this.walk ? 'run' : 'idle', phase: this.t * 2, t: this.t });
     ctx.restore();
 
@@ -855,6 +855,9 @@ class EndingScreen {
     ctx.save(); ctx.setTransform(app.S, 0, 0, app.S, 0, 0);
     const floor = H * 0.68;
     const e = ENDING[Math.min(this.i, ENDING.length - 1)];
+    ctx.fillStyle = 'rgba(120,30,80,0.25)';
+    Art.ellipse(ctx, W * 0.32, floor + 2, 40, 9); ctx.fill();
+    Art.ellipse(ctx, W * 0.68, floor + 2, 40, 9); ctx.fill();
     drawKristieBig(ctx, W * 0.32, floor, 2.4, this.phase === 'end' ? 'cheer' : 'idle', this.t);
     drawBaron(ctx, W * 0.68, floor, 1.7, this.phase === 'end' ? 'happy' : e.who === 'baron' ? e.mood : 'sad', this.t, this.phase === 'end' || e.cake);
     if (this.i >= 6 || this.phase === 'end') {

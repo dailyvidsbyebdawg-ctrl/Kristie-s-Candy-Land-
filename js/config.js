@@ -61,13 +61,13 @@ const THEMES = {
   cake: {
     name: 'Frosting Fields', music: 'fields',
     sky: ['#ffc9e3', '#fff2f8'], far: '#e6a6ff', mid: '#ff9cc8',
-    ground: '#f6d28b', groundTop: '#ff7eb6', liquid: '#5a2d1a', liquidTop: '#8a4a2a',
+    ground: '#f6d28b', groundTop: '#ff7eb6', liquid: '#6a2c10', liquidTop: '#c0703a',
     brick: '#e8b46a', oneway: '#ff5a8a', deco: ['lollipop', 'cupcake', 'candycane', 'bush'],
   },
   choco: {
     name: 'Chocolate Caverns', music: 'caverns',
     sky: ['#2a140c', '#47261a'], far: '#3a1e12', mid: '#5a3020',
-    ground: '#6b3b22', groundTop: '#4a2412', liquid: '#5c2a12', liquidTop: '#a0522d',
+    ground: '#6b3b22', groundTop: '#4a2412', liquid: '#7a3414', liquidTop: '#e08a40',
     brick: '#c48a4a', oneway: '#d9a066', deco: ['crystal', 'chocodrip', 'mushroom'],
   },
   cloud: {
@@ -79,19 +79,19 @@ const THEMES = {
   ice: {
     name: 'Sorbet Summit', music: 'summit',
     sky: ['#c4b5ff', '#dcfff1'], far: '#f3ecff', mid: '#b8f0dc',
-    ground: '#c9b4ff', groundTop: '#ffffff', liquid: '#7fc8ff', liquidTop: '#c8ecff',
+    ground: '#c9b4ff', groundTop: '#ffffff', liquid: '#4aa0e8', liquidTop: '#bfe8ff',
     brick: '#f2c98a', oneway: '#9ee6ff', deco: ['cone', 'scoop', 'snowcookie'],
   },
   caramel: {
     name: 'Caramel Canyon', music: 'canyon',
     sky: ['#ff9a5a', '#ffd1a8'], far: '#e07a3a', mid: '#c8622a',
-    ground: '#d9883a', groundTop: '#f2c063', liquid: '#c8661c', liquidTop: '#ffb347',
+    ground: '#d9883a', groundTop: '#f2c063', liquid: '#b85a10', liquidTop: '#ffc060',
     brick: '#e8b46a', oneway: '#b5713a', deco: ['pretzel', 'pie', 'donut'],
   },
   factory: {
     name: "Baron Von Bland's Factory", music: 'factory',
     sky: ['#4a4a52', '#77777f'], far: '#5a5a62', mid: '#6a6a72',
-    ground: '#8a8a92', groundTop: '#a0a0a8', liquid: '#6f7560', liquidTop: '#9aa184',
+    ground: '#8a8a92', groundTop: '#a0a0a8', liquid: '#5f6a48', liquidTop: '#b8c48a',
     brick: '#9a9aa2', oneway: '#b0b0b8', deco: ['gear', 'sign', 'pipe'],
   },
 };
