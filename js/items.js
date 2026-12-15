@@ -148,6 +148,23 @@ class Particle {
   }
 }
 
+// A soured sweet that has been cured: it turns happy, hops for joy and skips away.
+class Cured {
+  constructor(kind, cx, bottom, dir, variant) {
+    this.kind = kind; this.x = cx; this.floor = bottom; this.y = bottom;
+    this.vx = dir * (60 + Math.random() * 40); this.vy = -380;
+    this.variant = variant || 0;
+    this.t = 0; this.remove = false;
+  }
+  update(dt) {
+    this.t += dt;
+    this.vy += 1400 * dt;
+    this.x += this.vx * dt; this.y += this.vy * dt;
+    if (this.y >= this.floor && this.vy > 0) { this.y = this.floor; this.vy = this.t < 1.2 ? -300 : 0; }
+    if (this.t > 1.8) this.remove = true;
+  }
+}
+
 class Popup {
   constructor(text, x, y, color) {
     this.text = text; this.x = x; this.y = y; this.t = 0; this.remove = false;
@@ -156,4 +173,4 @@ class Popup {
   update(dt) { this.t += dt; this.y -= 40 * dt; if (this.t > 0.9) this.remove = true; }
 }
 
-if (typeof module !== 'undefined') module.exports = { Item, Cookie, MovingPlatform, Particle, Popup };
+if (typeof module !== 'undefined') module.exports = { Item, Cookie, MovingPlatform, Particle, Popup, Cured };

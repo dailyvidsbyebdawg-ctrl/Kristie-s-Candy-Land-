@@ -337,101 +337,6 @@ class FileSelectScreen {
   }
 }
 
-// ---------------------------------------------------------------- Story
-const STORY = [
-  { scene: 'bakery', text: 'In the sugar-frosted kingdom of Candy Land, the kindest baker of all, Kristie, kept a treasure safe in her little pink bakery: the Secret Candy Cookbook — every recipe for every sweet ever made!' },
-  { scene: 'baron', text: 'But one sour, stormy night, the dastardly Baron Von Bland swooped down in his Bland-O-Copter and snatched the cookbook right off the shelf!' },
-  { scene: 'pages', text: '"No more cupcakes! No more candy! From now on, everything in Candy Land will be BLAND!" He tore out the pages and scattered them across the land, and his Bland-ifier turned friendly sweets sour.' },
-  { scene: 'hero', text: 'Kristie tied her apron, grabbed her whisk, and set off to recover every recipe page and save Candy Land. Every treat is counting on her!' },
-];
-
-function drawStoryScene(ctx, scene, x, y, w, h, t, idx) {
-  const im = Art.img('story_' + (idx + 1), 0);
-  ctx.save();
-  Art.rr(ctx, x, y, w, h, 18); ctx.clip();
-  if (im) { ctx.drawImage(im, x, y, w, h); ctx.restore(); return; }
-  const sky = ctx.createLinearGradient(0, y, 0, y + h);
-  if (scene === 'baron' || scene === 'pages') { sky.addColorStop(0, '#3a2a50'); sky.addColorStop(1, '#7a5a90'); }
-  else { sky.addColorStop(0, '#ffc9e3'); sky.addColorStop(1, '#fff2f8'); }
-  ctx.fillStyle = sky; ctx.fillRect(x, y, w, h);
-  const gy = y + h - 40;
-  ctx.fillStyle = scene === 'baron' || scene === 'pages' ? '#8a5a78' : '#ff9cc8';
-  ctx.fillRect(x, gy, w, 40);
-  // bakery building
-  const bx = x + w * 0.18, bw = w * 0.32;
-  if (scene !== 'hero') {
-    ctx.fillStyle = '#fff0f6'; ctx.fillRect(bx, gy - 120, bw, 120);
-    ctx.fillStyle = '#ff5fa2';
-    for (let i = 0; i < 7; i++) { ctx.beginPath(); ctx.arc(bx + (i + 0.5) * bw / 7, gy - 120, bw / 14, 0, Math.PI); ctx.fill(); }
-    ctx.fillRect(bx - 10, gy - 140, bw + 20, 22);
-    Art.text(ctx, "KRISTIE'S BAKERY", bx + bw / 2, gy - 129, 11, { shadow: false });
-    ctx.fillStyle = '#c98b4e'; ctx.fillRect(bx + bw / 2 - 14, gy - 50, 28, 50);
-    ctx.fillStyle = '#bfe8ff'; ctx.fillRect(bx + 12, gy - 90, 34, 28); ctx.fillRect(bx + bw - 46, gy - 90, 34, 28);
-  }
-  if (scene === 'bakery') {
-    drawKristieBig(ctx, x + w * 0.66, gy, 1.6, 'idle', t);
-    ctx.save(); ctx.translate(x + w * 0.8, gy - 50 + Math.sin(t * 2) * 4); PH.cookbook(ctx, 34, 40, 0, { t }); ctx.restore();
-  } else if (scene === 'baron') {
-    // lightning
-    if (Math.floor(t * 2) % 5 === 0) { ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(x, y, w, h); }
-    ctx.save(); ctx.translate(x + w * 0.62 + Math.sin(t) * 20, y + 110); ctx.scale(1.2, 1.2);
-    PH.baronCopter(ctx, 84, 70, Math.floor(t * 20), { t });
-    ctx.restore();
-    ctx.save(); ctx.translate(x + w * 0.62 + Math.sin(t) * 20, y + 130); PH.cookbook(ctx, 34, 40, 0, { t }); ctx.restore();
-  } else if (scene === 'pages') {
-    for (let i = 0; i < 12; i++) {
-      const px = x + ((i * 97 + t * 60) % w), py = y + 30 + ((i * 53 + t * 40) % (h - 90));
-      ctx.save(); ctx.translate(px, py); ctx.rotate(t * 2 + i); PH.recipePage(ctx, 18, 24, 0, { t }); ctx.restore();
-    }
-    ctx.save(); ctx.translate(x + w * 0.7, y + 90); PH.baronCopter(ctx, 84, 70, Math.floor(t * 20), { t }); ctx.restore();
-    for (let i = 0; i < 4; i++) { ctx.save(); ctx.translate(x + w * 0.2 + i * 50, gy); PH.sourball(ctx, 26, 26, Math.floor(t * 4), {}); ctx.restore(); }
-  } else {
-    // hero: Kristie on a hill, path ahead
-    ctx.fillStyle = '#ffb3d6';
-    ctx.beginPath(); ctx.moveTo(x, gy); ctx.quadraticCurveTo(x + w * 0.3, gy - 70, x + w * 0.6, gy); ctx.fill();
-    drawKristieBig(ctx, x + w * 0.3, gy - 50, 1.8, 'cheer', t);
-    for (let i = 0; i < 5; i++) { ctx.save(); ctx.translate(x + w * 0.62 + i * 34, y + 60 + Math.sin(t * 2 + i) * 8); PH.recipePage(ctx, 18, 24, 0, { t: t + i }); ctx.restore(); }
-  }
-  ctx.restore();
-}
-
-class StoryScreen {
-  constructor(app, next) {
-    this.app = app; this.next = next; this.page = 0; this.chars = 0; this.t = 0;
-  }
-  enter() { AudioSys.play('map'); }
-  update(dt) {
-    this.t += dt;
-    const txt = STORY[this.page].text;
-    this.chars = Math.min(txt.length, this.chars + dt * 55);
-    const adv = Input.pressed('confirm') || Input.pressed('jump') || Input.takeClick();
-    if (Input.pressed('pause') || Input.pressed('back')) { this.app.go(this.next()); return; }
-    if (adv) {
-      if (this.chars < txt.length) this.chars = txt.length;
-      else if (this.page < STORY.length - 1) { this.page++; this.chars = 0; AudioSys.sfx('select'); }
-      else { AudioSys.sfx('confirm'); this.app.go(this.next()); }
-    }
-  }
-  render(ctx) {
-    const app = this.app;
-    const W = app.viewW, H = app.viewH;
-    ctx.save(); ctx.setTransform(app.S, 0, 0, app.S, 0, 0);
-    ctx.fillStyle = '#2b0f1f'; ctx.fillRect(0, 0, W, H);
-    const sw = Math.min(W - 60, 640), sh = H * 0.52;
-    drawStoryScene(ctx, STORY[this.page].scene, W / 2 - sw / 2, 20, sw, sh, this.t, this.page);
-    ctx.strokeStyle = '#ff9cc8'; ctx.lineWidth = 4; Art.rr(ctx, W / 2 - sw / 2, 20, sw, sh, 18); ctx.stroke();
-    const py = 30 + sh, ph = H - py - 16;
-    Art.panel(ctx, W / 2 - sw / 2, py, sw, ph);
-    const txt = STORY[this.page].text.slice(0, Math.floor(this.chars));
-    const lines = Art.wrap(ctx, txt, sw - 60, 17, 600);
-    lines.forEach((l, i) => Art.text(ctx, l, W / 2 - sw / 2 + 30, py + 30 + i * 24, 17, { align: 'left', color: '#7a3e5b', shadow: false, weight: 600 }));
-    // page dots
-    for (let i = 0; i < STORY.length; i++) Art.circle(ctx, W / 2 - 30 + i * 20, py + ph - 16, 5, i === this.page ? '#ff5fa2' : '#ffd0e6');
-    Art.text(ctx, Input.usingTouch ? 'Tap ▶' : 'Space ▶   Esc: skip', W / 2 + sw / 2 - 20, py + ph - 16, 12, { align: 'right', color: '#c2407e', shadow: false });
-    ctx.restore();
-  }
-}
-
 // ---------------------------------------------------------------- World map
 const MAP_LAYOUT = [[0.14, 0.62], [0.36, 0.44], [0.6, 0.66], [0.84, 0.42]];
 
@@ -748,6 +653,16 @@ class CreditsScreen {
     ctx.save(); ctx.setTransform(app.S, 0, 0, app.S, 0, 0);
     const W = app.viewW, H = app.viewH;
     ctx.fillStyle = 'rgba(60,10,40,0.35)'; ctx.fillRect(0, 0, W, H);
+    // parade of cured sweets (and two bakers) along the bottom
+    const parade = ['kristie', 'baron', 'sourball', 'jellybean', 'donut', 'jawbreaker', 'gumball', 'urchin', 'taffybat', 'fudgeblob', 'gummyfish'];
+    parade.forEach((k, i) => {
+      const x = ((this.t * 60 + i * 80) % (W + 160)) - 80, gy = H - 12 - Math.abs(Math.sin(this.t * 5 + i)) * 6;
+      ctx.save(); ctx.translate(x, gy);
+      if (k === 'kristie') PH.kristie(ctx, 32, 42, 0, { pose: 'run', phase: this.t * 2, t: this.t });
+      else if (k === 'baron') { ctx.scale(0.55, 0.55); ctx.scale(-1, 1); PH.baronStand(ctx, 40, 100, 0, { mood: 'happy', cake: true }); }
+      else drawSweet(ctx, k, 0, k === 'taffybat' ? -30 : 0, Math.floor(this.t * 6) % 2, { happy: true, flip: true, variant: i % 3 });
+      ctx.restore();
+    });
     let y = H + 20 - this.t * 40;
     for (const [txt, kind] of CREDITS) {
       if (kind === 'title') Art.text(ctx, txt, W / 2, y, 34, { stroke: '#c2407e', strokeWidth: 8 });
@@ -819,20 +734,24 @@ class GameOverScreen {
 
 // ---------------------------------------------------------------- Ending
 const ENDING = [
-  { who: 'baron', mood: 'sad', text: 'My Bland-O-Matic... ruined! How could a little baker beat me?' },
-  { who: 'kristie', text: 'Why do you hate sweets so much, Baron? Candy Land never did anything to you.' },
-  { who: 'baron', mood: 'sad', text: '...When I was a boy, I loved sweets more than anything. I ate cupcakes every day, and I got round as a gumdrop.' },
-  { who: 'baron', mood: 'sad', text: 'The other kids called me "Butterball Barty". They laughed and laughed. I swore no child would ever be teased because of sweets again.' },
-  { who: 'kristie', text: 'Oh, Barty... I\'m so sorry they were cruel to you. But the sweets weren\'t the problem — the unkindness was.' },
-  { who: 'kristie', text: 'Every body is a good body. Treats are for sharing with friends, and nobody deserves to be laughed at. Ever.' },
-  { who: 'kristie', text: 'I baked this for you. A slice of my Rainbow Friendship Cake. Will you try it?' },
-  { who: 'baron', mood: 'happy', cake: true, text: '*munch* ...It\'s... it\'s delicious! Not bland at all! Perhaps... perhaps I could learn to bake?' },
-  { who: 'kristie', text: 'I\'d love that! There\'s always room for one more baker in Candy Land.' },
+  { voice: 'b_end_1', who: 'baron', mood: 'sad', text: 'My Bland-O-Matic... ruined! How could a little baker beat me?' },
+  { voice: 'k_end_1', who: 'kristie', text: 'Why do you hate sweets so much, Baron? Candy Land never did anything to you.' },
+  { voice: 'b_end_2', who: 'baron', mood: 'sad', text: '...When I was a boy, I loved sweets more than anything. I ate cupcakes every day, and I got round as a gumdrop.' },
+  { voice: 'b_end_3', who: 'baron', mood: 'sad', text: 'The other kids called me "Butterball Barty". They laughed and laughed. I swore no child would ever be teased because of sweets again.' },
+  { voice: 'k_end_2', who: 'kristie', text: 'Oh, Barty... I\'m so sorry they were cruel to you. But the sweets weren\'t the problem — the unkindness was.' },
+  { voice: 'k_end_3', who: 'kristie', text: 'Every body is a good body. Treats are for sharing with friends, and nobody deserves to be laughed at. Ever.' },
+  { voice: 'k_end_4', who: 'kristie', text: 'I baked this for you. A slice of my Rainbow Friendship Cake. Will you try it?' },
+  { voice: 'b_end_4', who: 'baron', mood: 'happy', cake: true, text: '*munch* ...It\'s... it\'s delicious! Not bland at all! Perhaps... perhaps I could learn to bake?' },
+  { voice: 'k_end_5', who: 'kristie', text: 'I\'d love that! There\'s always room for one more baker in Candy Land.' },
 ];
 
 class EndingScreen {
-  constructor(app) { this.app = app; this.t = 0; this.i = 0; this.chars = 0; this.phase = 'talk'; this.endT = 0; }
-  enter() { AudioSys.play('ending'); }
+  constructor(app, phase) { this.app = app; this.t = 0; this.i = 0; this.chars = 0; this.phase = phase || 'talk'; this.endT = 0; this.voice = null; }
+  enter() {
+    AudioSys.play('ending');
+    if (this.phase === 'talk') this.voice = AudioSys.voice(ENDING[0].voice);
+    else this.i = ENDING.length - 1;
+  }
   update(dt) {
     this.t += dt;
     if (this.phase === 'talk') {
@@ -840,8 +759,15 @@ class EndingScreen {
       this.chars = Math.min(line.length, this.chars + dt * 50);
       if (Input.pressed('confirm') || Input.pressed('jump') || Input.takeClick()) {
         if (this.chars < line.length) this.chars = line.length;
-        else if (this.i < ENDING.length - 1) { this.i++; this.chars = 0; AudioSys.sfx('select'); }
-        else { this.phase = 'end'; this.endT = 0; AudioSys.sfx('page'); }
+        else if (this.i < ENDING.length - 1) {
+          this.i++; this.chars = 0; AudioSys.sfx('select');
+          if (this.voice) this.voice.stop();
+          this.voice = AudioSys.voice(ENDING[this.i].voice);
+        } else {
+          if (this.voice) this.voice.stop();
+          AudioSys.sfx('page');
+          this.app.go(new CinematicScreen(this.app, OUTRO_SHOTS, () => new EndingScreen(this.app, 'end')));
+        }
       }
     } else {
       this.endT += dt;

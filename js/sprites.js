@@ -4,6 +4,16 @@
 
 const PH = {};
 
+// Happy face used by cured ("un-soured") sweets
+PH.smile = function (ctx, x, y, r) {
+  ctx.strokeStyle = '#7a1f4f'; ctx.lineWidth = Math.max(1.4, r * 0.35); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(x, y, r, 0.2, Math.PI - 0.2); ctx.stroke();
+  ctx.globalAlpha *= 0.55;
+  Art.ellipse(ctx, x - r * 2.1, y - r * 0.4, r * 0.7, r * 0.45, '#ff7aa8');
+  Art.ellipse(ctx, x + r * 2.1, y - r * 0.4, r * 0.7, r * 0.45, '#ff7aa8');
+  ctx.globalAlpha /= 0.55;
+};
+
 // ---------------------------------------------------------------- Kristie
 PH.kristie = function (ctx, w, h, frame, o) {
   const pose = o.pose || 'idle';
@@ -131,7 +141,7 @@ PH.sourball = function (ctx, w, h, frame, o) {
     return;
   }
   const step = frame % 2 ? 1 : -1;
-  const foot = o.gruel ? '#555a50' : '#3f7a18';
+  const foot = o.gruel ? '#555a50' : o.happy ? '#e09a1a' : '#3f7a18';
   Art.ellipse(ctx, -6 + step * 2, -2.5, 5.5, 3, foot);
   Art.ellipse(ctx, 6 - step * 2, -2.5, 5.5, 3, foot);
   if (o.gruel) {
@@ -150,15 +160,16 @@ PH.sourball = function (ctx, w, h, frame, o) {
     ctx.fillRect(-9, -h * 0.55 - 5, 18, 4);
     return;
   }
-  Art.glossBall(ctx, 0, -h / 2 - 1, r, '#e6ff8a', '#6fbf2e');
+  if (o.happy) Art.glossBall(ctx, 0, -h / 2 - 1, r, '#fff6b0', '#ffc22e');
+  else Art.glossBall(ctx, 0, -h / 2 - 1, r, '#e6ff8a', '#6fbf2e');
   ctx.fillStyle = 'rgba(255,255,255,0.85)';
   for (let i = 0; i < 7; i++) {
     const a = i * 0.9 + 0.3, rr = r * 0.75;
     ctx.fillRect(Math.cos(a) * rr - 1, -h / 2 - 1 + Math.sin(a) * rr - 1, 2, 2);
   }
-  Art.eyes(ctx, 0, -h / 2 - 3, 5, 3, true, -1);
-  ctx.strokeStyle = '#2a1020'; ctx.lineWidth = 1.6;
-  ctx.beginPath(); ctx.arc(0, -h / 2 + 7, 4, Math.PI + 0.4, -0.4); ctx.stroke();
+  Art.eyes(ctx, 0, -h / 2 - 3, 5, 3, !o.happy, o.happy ? 0 : -1);
+  if (o.happy) PH.smile(ctx, 0, -h / 2 + 3, 3.5);
+  else { ctx.strokeStyle = '#2a1020'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, -h / 2 + 7, 4, Math.PI + 0.4, -0.4); ctx.stroke(); }
 };
 
 PH.donut = function (ctx, w, h, frame, o) {
@@ -169,7 +180,7 @@ PH.donut = function (ctx, w, h, frame, o) {
   ctx.rotate(o.spin || 0);
   Art.circle(ctx, 0, 0, r, '#d79a5a');
   // stale greyish-green icing
-  ctx.fillStyle = '#a8b68a';
+  ctx.fillStyle = o.happy ? '#ff8fc3' : '#a8b68a';
   ctx.beginPath();
   for (let i = 0; i <= 16; i++) {
     const a = (i / 16) * Math.PI * 2;
@@ -179,10 +190,11 @@ PH.donut = function (ctx, w, h, frame, o) {
   }
   ctx.fill();
   Art.circle(ctx, 0, 0, r * 0.32, '#5a3020');
-  ctx.fillStyle = '#6b7a50';
-  for (let i = 0; i < 5; i++) { const a = i * 1.3; ctx.fillRect(Math.cos(a) * r * 0.6, Math.sin(a) * r * 0.6, 3, 1.5); }
+  const spr = o.happy ? ['#ffe27a', '#7fe0ff', '#ffffff', '#b6ff9a', '#c9a6ff'] : ['#6b7a50'];
+  for (let i = 0; i < 5; i++) { const a = i * 1.3; ctx.fillStyle = spr[i % spr.length]; ctx.fillRect(Math.cos(a) * r * 0.6, Math.sin(a) * r * 0.6, 3, 1.5); }
   ctx.restore();
-  Art.eyes(ctx, 0, -h / 2 - 4, 6, 3, true);
+  Art.eyes(ctx, 0, -h / 2 - 4, 6, 3, !o.happy);
+  if (o.happy) PH.smile(ctx, 0, -h / 2 + 4, 3);
 };
 
 PH.jellybean = function (ctx, w, h, frame, o) {
@@ -198,9 +210,9 @@ PH.jellybean = function (ctx, w, h, frame, o) {
   ctx.ellipse(0, -h / 2, w / 2, h / 2, 0.25, 0, Math.PI * 2);
   ctx.fill();
   Art.ellipse(ctx, -3, -h + 8, 2.5, 5, 'rgba(255,255,255,0.6)');
-  Art.eyes(ctx, 1, -h * 0.6, 4, 2.6, true);
-  ctx.strokeStyle = '#2a1020'; ctx.lineWidth = 1.4;
-  ctx.beginPath(); ctx.moveTo(-2, -h * 0.3); ctx.lineTo(4, -h * 0.33); ctx.stroke();
+  Art.eyes(ctx, 1, -h * 0.6, 4, 2.6, !o.happy);
+  if (o.happy) PH.smile(ctx, 1, -h * 0.38, 2.6);
+  else { ctx.strokeStyle = '#2a1020'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(-2, -h * 0.3); ctx.lineTo(4, -h * 0.33); ctx.stroke(); }
   ctx.restore();
 };
 
@@ -214,11 +226,12 @@ PH.jawbreaker = function (ctx, w, h, frame, o) {
   ctx.save();
   ctx.translate(0, -h / 2 - (o.ball ? 0 : 2));
   ctx.rotate(o.roll || 0);
-  Art.glossBall(ctx, 0, 0, r, '#ff8a8a', '#c8102e');
+  if (o.happy) Art.glossBall(ctx, 0, 0, r, '#ffc4e0', '#ff5fa2');
+  else Art.glossBall(ctx, 0, 0, r, '#ff8a8a', '#c8102e');
   ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 2;
   for (const k of [0.45, 0.75]) { ctx.beginPath(); ctx.arc(0, 0, r * k, 0.3, 2.4); ctx.stroke(); }
   ctx.restore();
-  if (!o.ball) Art.eyes(ctx, 0, -h / 2 - 4, 5, 3, true);
+  if (!o.ball) { Art.eyes(ctx, 0, -h / 2 - 4, 5, 3, !o.happy); if (o.happy) PH.smile(ctx, 0, -h / 2 + 3, 3); }
   else {
     ctx.strokeStyle = '#4a0a14'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(-7, -h / 2); ctx.lineTo(-2, -h / 2); ctx.moveTo(2, -h / 2); ctx.lineTo(7, -h / 2); ctx.stroke();
@@ -243,9 +256,12 @@ PH.taffybat = function (ctx, w, h, frame, o) {
   ctx.fillStyle = g; Art.rr(ctx, -10, -8, 20, 16, 6); ctx.fill();
   ctx.fillStyle = '#9b6bff';
   for (let i = -8; i < 10; i += 6) ctx.fillRect(i, -8, 2.5, 16);
-  Art.eyes(ctx, 0, -1, 4, 2.4, true);
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath(); ctx.moveTo(-3, 4); ctx.lineTo(-1.5, 7); ctx.lineTo(0, 4); ctx.moveTo(1, 4); ctx.lineTo(2.5, 7); ctx.lineTo(4, 4); ctx.fill();
+  Art.eyes(ctx, 0, -1, 4, 2.4, !o.happy);
+  if (o.happy) PH.smile(ctx, 0, 3, 2.4);
+  else {
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.moveTo(-3, 4); ctx.lineTo(-1.5, 7); ctx.lineTo(0, 4); ctx.moveTo(1, 4); ctx.lineTo(2.5, 7); ctx.lineTo(4, 4); ctx.fill();
+  }
   ctx.restore();
 };
 
@@ -262,8 +278,9 @@ PH.urchin = function (ctx, w, h, frame, o) {
     ctx.lineTo(Math.cos(a + 0.22) * r, cy + Math.sin(a + 0.22) * r);
     ctx.fill();
   }
-  Art.glossBall(ctx, 0, cy, r, '#7fe0ff', '#1f8fc8');
-  Art.eyes(ctx, 0, cy - 1, 4, 2.6, true);
+  Art.glossBall(ctx, 0, cy, r, o.happy ? '#c4f4ff' : '#7fe0ff', o.happy ? '#5ab8f0' : '#1f8fc8');
+  Art.eyes(ctx, 0, cy - 1, 4, 2.6, !o.happy);
+  if (o.happy) PH.smile(ctx, 0, cy + 5, 2.4);
 };
 
 PH.fudgeblob = function (ctx, w, h, frame, o) {
@@ -280,13 +297,15 @@ PH.fudgeblob = function (ctx, w, h, frame, o) {
   ctx.quadraticCurveTo(-w / 2 - 2, 0, 0, -h / 2 - 2);
   ctx.fill();
   ctx.restore();
-  Art.eyes(ctx, 0, -h / 2 + 2, 4, 2.6, true);
+  Art.eyes(ctx, 0, -h / 2 + 2, 4, 2.6, !o.happy);
+  if (o.happy) PH.smile(ctx, 0, -h / 2 + 8, 2.4);
 };
 
 PH.gumball = function (ctx, w, h, frame, o) {
   const cols = [['#ff9ad5', '#e0307a'], ['#8fe0ff', '#1f8fc8'], ['#ffe27a', '#e0a01a'], ['#b6ff9a', '#3aa01a']][o.color || 0];
   Art.glossBall(ctx, 0, -h / 2, w / 2, cols[0], cols[1]);
-  Art.eyes(ctx, o.dir > 0 ? 2 : -2, -h / 2 - 1, 3.5, 2.2, true, o.dir || 0);
+  Art.eyes(ctx, o.dir > 0 ? 2 : -2, -h / 2 - 1, 3.5, 2.2, !o.happy, o.happy ? 0 : (o.dir || 0));
+  if (o.happy) PH.smile(ctx, 0, -h / 2 + 4, 2.2);
 };
 
 PH.gummyfish = function (ctx, w, h, frame, o) {
@@ -302,6 +321,7 @@ PH.gummyfish = function (ctx, w, h, frame, o) {
   ctx.globalAlpha = 1;
   Art.circle(ctx, -w / 2 + 8, -1, 3, '#ffffff');
   Art.circle(ctx, -w / 2 + 7.5, -1, 1.6, '#2a1020');
+  if (o.happy) PH.smile(ctx, -w / 2 + 11, 3, 1.8);
   ctx.restore();
 };
 
@@ -573,3 +593,20 @@ PH.platform = function (ctx, w, h) {
   ctx.strokeStyle = '#c48a3a'; ctx.lineWidth = 1;
   for (let x = -w / 2 + 8; x < w / 2; x += 8) { ctx.beginPath(); ctx.moveTo(x, -h + 1); ctx.lineTo(x, -h + 5); ctx.stroke(); }
 };
+
+// ---------------------------------------------------------------- shared sweet drawing
+// Draws any enemy kind (sour or happy) with its bottom-centre at (cx, bottom).
+const SWEET_SIZE = {
+  sourball: [32, 32], gruel: [32, 32], donut: [32, 32], jellybean: [26, 32], jawbreaker: [32, 32],
+  taffybat: [40, 28], urchin: [36, 34], fudgeblob: [28, 30], gumball: [22, 22], gummyfish: [36, 22],
+};
+function drawSweet(ctx, kind, cx, bottom, frame, opts) {
+  opts = opts || {};
+  const [w, h] = SWEET_SIZE[kind] || [32, 32];
+  const ph = { sourball: PH.sourball, gruel: PH.sourball, donut: PH.donut, jellybean: PH.jellybean, jawbreaker: PH.jawbreaker,
+    taffybat: PH.taffybat, urchin: PH.urchin, fudgeblob: PH.fudgeblob, gumball: PH.gumball, gummyfish: PH.gummyfish }[kind];
+  const key = opts.happy ? kind + '_happy' : ({ sourball: 'sourball_walk', gruel: 'gruel_walk', donut: 'donut_roll', jellybean: 'jellybean_idle',
+    jawbreaker: 'jawbreaker_walk', taffybat: 'taffybat_fly', urchin: 'urchin_walk', fudgeblob: 'fudgeblob', gumball: 'gumball', gummyfish: 'gummyfish_swim' })[kind];
+  const o = Object.assign({ gruel: kind === 'gruel' }, opts);
+  Art.sprite(ctx, key, frame || 0, cx, bottom, w, h, !!opts.flip, ph, o);
+}

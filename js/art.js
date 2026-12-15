@@ -30,6 +30,9 @@ const ASSET_LIST = {
     gumball: 1,
     gummyfish_swim: 2,
     icicle: 1,
+    // cured ("un-soured") sweets, shown when Kristie defeats them
+    sourball_happy: 1, donut_happy: 1, jellybean_happy: 1, jawbreaker_happy: 1, taffybat_happy: 1,
+    urchin_happy: 1, fudgeblob_happy: 1, gumball_happy: 1, gummyfish_happy: 1,
     // boss + cutscene characters
     baron_copter: 2, baron_copter_hurt: 1, baron_copter_defeated: 1,
     baron_stand: 1, baron_sad: 1, baron_happy: 1,
@@ -60,7 +63,11 @@ const ASSET_LIST = {
     ice_sky: 1, ice_far: 1, ice_near: 1,
     caramel_sky: 1, caramel_far: 1, caramel_near: 1,
     factory_sky: 1, factory_far: 1, factory_near: 1,
-    title_bg: 1, map_bg: 1, story_1: 1, story_2: 1, story_3: 1, story_4: 1, ending_1: 1, ending_2: 1,
+    title_bg: 1, map_bg: 1,
+    // wide cinematic scenes the camera pans across (see ASSETS.md for sizes)
+    cine_kingdom: 1, cine_bakery: 1, cine_storm: 1, cine_theft: 1, cine_blandify: 1, cine_hero: 1,
+    cine_world1: 1, cine_world2: 1, cine_world3: 1, cine_world4: 1, cine_world5: 1, cine_world6: 1,
+    cine_switchoff: 1, cine_celebrate: 1, cine_baking: 1,
   },
   ui: {
     logo: 1, hud_life: 1, hud_candy: 1, hud_ingredient_empty: 1, map_node: 1, map_node_locked: 1,

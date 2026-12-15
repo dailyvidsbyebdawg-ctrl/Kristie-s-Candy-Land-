@@ -197,7 +197,7 @@ const App = {
     if (fresh || !this.save.storySeen) {
       this.save.storySeen = true;
       this.writeSaves();
-      this.go(new StoryScreen(this, () => new MapScreen(this)));
+      this.go(new CinematicScreen(this, INTRO_SHOTS, () => new MapScreen(this)));
     } else {
       this.go(new MapScreen(this));
     }
@@ -223,6 +223,15 @@ const App = {
       this.go(ps, { fast: true });
       game.snapCamera();
     };
+    // the first time Kristie reaches a world, play its short intro cinematic
+    const w = LEVELS[index].world;
+    const seen = this.save.worldsSeen || (this.save.worldsSeen = {});
+    if (checkpoint === undefined && !seen[w] && this.slot >= 0) {
+      seen[w] = true;
+      if (this.slot >= 0) this.writeSaves();
+      this.go(new CinematicScreen(this, WORLD_SHOTS[w - 1], () => new LevelIntroScreen(this, index, begin)));
+      return;
+    }
     this.go(new LevelIntroScreen(this, index, begin));
   },
 
@@ -286,7 +295,7 @@ const App = {
     const back = () => this.go(map, { fast: true });
     const menu = new OverlayMenu(this, map, 'Menu', [
       { label: 'Back to Map', action: back },
-      { label: 'Story', action: () => this.go(new StoryScreen(this, () => new MapScreen(this, map.sel))) },
+      { label: 'Watch Story', action: () => this.go(new CinematicScreen(this, INTRO_SHOTS, () => new MapScreen(this, map.sel))) },
       { label: 'How to Play', action: () => this.go(new HelpScreen(this, map), { fast: true }) },
       { label: 'Options', action: () => this.go(new OptionsScreen(this, menu), { fast: true }) },
       { label: 'Save & Quit', action: () => { this.syncSession(); const t = new TitleScreen(this); t.started = true; this.go(t); } },

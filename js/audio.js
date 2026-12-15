@@ -188,6 +188,24 @@ const AudioSys = {
     src.start(t); src.stop(t + dur + 0.01);
   },
 
+  // ---------- voice clips (optional files in assets/voice/<id>.mp3)
+  voiceMissing: new Set(),
+  voice(id) {
+    const handle = { playing: () => false, stop() {} };
+    if (!id || this.voiceMissing.has(id) || this.sfxVol <= 0) return handle;
+    const el = new Audio('assets/voice/' + id + '.mp3');
+    el.volume = Math.min(1, this.sfxVol * 1.1);
+    let on = true;
+    const duck = (v) => { if (this.musicGain && this.ctx) this.musicGain.gain.setTargetAtTime(this.musicVol * 0.55 * v, this.ctx.currentTime, 0.15); };
+    const end = () => { if (on) { on = false; duck(1); } };
+    el.addEventListener('error', () => { this.voiceMissing.add(id); end(); });
+    el.addEventListener('ended', end);
+    el.play().then(() => duck(0.35), () => end());
+    handle.playing = () => on && !el.paused;
+    handle.stop = () => { if (on) { el.pause(); end(); } };
+    return handle;
+  },
+
   // ---------- sound effects
   sweep(f0, f1, dur, wave, vol, delay) {
     const t = this.ctx.currentTime + (delay || 0);

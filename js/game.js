@@ -15,6 +15,7 @@ class Game {
     this.platforms = [];
     this.particles = [];
     this.popups = [];
+    this.cured = [];
     this.checkpoints = [];
     this.goal = null;
     this.boss = null;
@@ -329,7 +330,21 @@ class Game {
         }
       }
     }
+    // Defeated sweets are cured by Kristie and skip away happy (gruel and icicles just vanish)
+    for (const e of this.enemies) {
+      if (e.dead && !e.cureDone) {
+        e.cureDone = true;
+        if (e.kind !== 'gruel' && e.kind !== 'icicle') {
+          this.cured.push(new Cured(e.kind, e.cx, Math.min(e.y + e.h, this.level.pxH - 8), e.cx < this.player.cx ? -1 : 1, e.variant));
+          this.sprinkles(e.cx, e.y + e.h / 2, 10);
+          this.particle(e.cx, e.y, 0, -60, 0.9, '#ff5fa2', 10, { grav: 0, shape: 'heart' });
+          e.remove = true;
+        }
+      }
+    }
     this.enemies = this.enemies.filter(e => !e.remove);
+    for (const c of this.cured) c.update(dt);
+    this.cured = this.cured.filter(c => !c.remove);
 
     // gumball cannons
     for (const c of lv.cannons) {
@@ -565,6 +580,12 @@ class Game {
     for (const e of this.enemies) if (e.active) this.drawEnemy(ctx, e);
     // boss
     if (this.boss && this.boss.state !== 'wait' && this.boss.state !== 'gone') this.drawBoss(ctx, this.boss);
+    // cured sweets skipping away
+    for (const c of this.cured) {
+      ctx.globalAlpha = Math.min(1, (1.8 - c.t) * 2.5);
+      drawSweet(ctx, c.kind, c.x, c.y, Math.floor(c.t * 8) % 2, { happy: true, flip: c.vx > 0, variant: c.variant });
+      ctx.globalAlpha = 1;
+    }
     // player
     this.drawPlayer(ctx, this.player);
     // cookies
@@ -574,6 +595,7 @@ class Game {
       ctx.globalAlpha = Math.min(1, p.life / p.max * 2);
       ctx.fillStyle = p.color;
       if (p.shape === 'circle') Art.circle(ctx, p.x, p.y, p.size * (p.life / p.max), p.color);
+      else if (p.shape === 'heart') Art.text(ctx, '♥', p.x, p.y, p.size * 1.6, { color: p.color, shadow: false, stroke: '#ffffff', strokeWidth: 3 });
       else { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2); ctx.restore(); }
     }
     ctx.globalAlpha = 1;
