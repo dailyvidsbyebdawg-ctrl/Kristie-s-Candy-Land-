@@ -1,11 +1,15 @@
 # Art asset list — Kristie's Candy Land
 
-The game currently draws **placeholder art in code**. Every image below is optional:
-drop a PNG with the exact file name into the right folder and the game uses it
-automatically. Anything missing keeps its placeholder, so art can be added a few at a time.
+> **Status: complete.** Every image listed here exists in `assets/` (made with Astra), plus the
+> later additions: 8-frame walk/run cycles, boss machines with attack frames, secret doors,
+> cookbook illustrations and the World 7 panorama (see `KRISTIE-RUN-ANIMATION.txt` and
+> `NEW-ASSETS-3.txt`). Voice clips are in `assets/voice/`.
+>
+> The game draws **only these images**. The code-drawn placeholders in `js/sprites.js` are a
+> developer fallback that is **off** unless you open the game with `?placeholders=1`.
 
-There are **193 images** in total. A good order to make them in:
-Kristie → enemies → items → tiles → backgrounds → Baron → UI.
+This document is the specification the art was made from: file names, sizes, frames and anchors.
+Use it when replacing or adding an image.
 
 ---
 

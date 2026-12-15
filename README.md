@@ -47,6 +47,15 @@ sweets so much.
 3. Choose the branch with the game on it (e.g. `main`) and the **/ (root)** folder, then **Save**.
 4. After a minute the game is live at `https://dailyvidsbyebdawg-ctrl.github.io/Kristie-s-Candy-Land-/`.
 
+## Porting / moving the project
+
+- Clone **everything**, including `assets/` (about 40 MB of PNG and MP3 files). The repository's
+  default branch has it all. If a copy shows no art, run `git pull` (old copies predate the art).
+- Serve the folder over HTTP rather than opening `index.html` as a file, so every browser loads
+  the images, fonts and audio the same way (e.g. `python3 -m http.server 8000`).
+- To check the art is found: open the browser console on the game; the loading bar should reach
+  100%, and `Art.loadedCount` should equal `Art.total` (both about 330).
+
 ## Running it locally
 
 It's plain HTML, CSS and JavaScript with nothing to install. Serve the folder with any static server:
@@ -69,8 +78,11 @@ the script, grouped into three takes.
 
 ## Art
 
-The art in `assets/` was made with Astra. Anything missing falls back to a code-drawn
-placeholder, so new images can be dropped in with no code changes. See **[ASSETS.md](ASSETS.md)** for the full list of 193 images (and **[NEW-ASSETS-ASTRA.md](NEW-ASSETS-ASTRA.md)** for the 24 still to make),
+All art lives in `assets/` (made with Astra): `sprites/`, `tiles/`, `backgrounds/`, `ui/`, plus
+voice clips in `voice/`. `js/art.js` (`ASSET_LIST`) lists every file the game loads, by the name
+pattern `assets/<folder>/<name>_<frame>.png`, and a loading screen waits for all of them.
+The code-drawn shapes in `js/sprites.js` are only a developer fallback, switched on with
+`?placeholders=1`; in normal play the game shows the real images. See **[ASSETS.md](ASSETS.md)** for the full list of 193 images (all of which exist),
 with sizes, frame counts and descriptions.
 
 ## For developers
@@ -89,7 +101,7 @@ js/items.js         items, cookies, moving platforms, particles
 js/boss.js          Baron Von Bland
 js/game.js          gameplay for one level
 js/art.js           drawing helpers + asset loading (ASSET_LIST)
-js/sprites.js       placeholder character/item art
+js/sprites.js       developer-only fallback drawings (?placeholders=1)
 js/tiles.js         tile rendering
 js/backgrounds.js   parallax backgrounds
 js/music.js         the soundtrack (note data)
