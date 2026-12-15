@@ -54,7 +54,7 @@ sweets so much.
 - Serve the folder over HTTP rather than opening `index.html` as a file, so every browser loads
   the images, fonts and audio the same way (e.g. `python3 -m http.server 8000`).
 - To check the art is found: open the browser console on the game; the loading bar should reach
-  100%, and `Art.loadedCount` should equal `Art.total` (both about 330).
+  100%, and `Art.loadedCount` should equal `Art.total` (both 297).
 
 ## Running it locally
 
