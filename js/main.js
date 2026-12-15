@@ -360,4 +360,21 @@ class PlayScreen {
   }
 }
 
+// iPhone/iPad: block pinch-zoom, double-tap zoom, the long-press magnifier and context menus.
+(function blockZoom() {
+  const stop = (e) => { if (e.cancelable) e.preventDefault(); };
+  for (const ev of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick', 'contextmenu', 'selectstart', 'dragstart']) {
+    document.addEventListener(ev, stop, { passive: false });
+  }
+  document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 || (e.scale !== undefined && e.scale !== 1)) stop(e); }, { passive: false });
+  // long presses and quick double taps on the page (not handled by game buttons) are cancelled
+  document.addEventListener('touchstart', (e) => { if (e.touches.length > 1) stop(e); }, { passive: false });
+  let lastEnd = 0;
+  document.addEventListener('touchend', (e) => {
+    const now = Date.now();
+    if (now - lastEnd < 350) stop(e);
+    lastEnd = now;
+  }, { passive: false });
+})();
+
 window.addEventListener('load', () => App.boot());
