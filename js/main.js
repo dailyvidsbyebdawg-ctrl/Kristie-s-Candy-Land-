@@ -22,7 +22,7 @@ const App = {
     Input.init(this.canvas);
     this.loadSaves();
     this.loadOptions();
-    Art.loadAssets();
+    const assetsReady = Art.loadAssets();
     window.addEventListener('resize', () => this.resize());
     window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 200));
     this.resize();
@@ -48,10 +48,23 @@ const App = {
       this.last = performance.now();
       requestAnimationFrame((t) => this.frame(t));
     };
-    // wait for the font so text is crisp from the first frame
-    if (document.fonts && document.fonts.load) {
-      Promise.race([document.fonts.load(`700 20px ${FONT}`), new Promise(r => setTimeout(r, 1500))]).then(start, start);
-    } else start();
+    // Loading screen: show progress until the font and every image are ready,
+    // so the game opens with its real art (never placeholders popping in).
+    let loading = true;
+    const t0 = performance.now();
+    const drawLoading = () => {
+      if (!loading) return;
+      this.renderLoading((performance.now() - t0) / 1000);
+      requestAnimationFrame(drawLoading);
+    };
+    requestAnimationFrame(drawLoading);
+    const fontReady = document.fonts && document.fonts.load
+      ? Promise.race([document.fonts.load(`700 20px ${FONT}`), new Promise(r => setTimeout(r, 2500))]).catch(() => {})
+      : Promise.resolve();
+    Promise.all([assetsReady, fontReady]).then(() => {
+      // hold the full bar for a moment so it doesn't flash
+      setTimeout(() => { loading = false; start(); }, 250);
+    });
   },
 
   resize() {
@@ -70,6 +83,32 @@ const App = {
     Tiles.reset(T);
     BG.reset();
     this.applyOptions();
+  },
+
+  renderLoading(t) {
+    const ctx = this.ctx;
+    const W = this.viewW, H = this.viewH;
+    ctx.setTransform(this.S, 0, 0, this.S, 0, 0);
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#ff9cc8'); g.addColorStop(1, '#ff5fa2');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    const f = Art.total ? Art.done / Art.total : 0;
+    const bw = Math.min(420, W - 80), bh = 22, bx = W / 2 - bw / 2, by = H / 2 + 10;
+    ctx.font = `700 34px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(120,20,70,0.35)'; ctx.fillText("Kristie's Candy Land", W / 2, H / 2 - 44 + 3);
+    ctx.fillStyle = '#ffffff'; ctx.fillText("Kristie's Candy Land", W / 2, H / 2 - 44);
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    Art.rr(ctx, bx, by, bw, bh, bh / 2); ctx.fill();
+    ctx.save(); Art.rr(ctx, bx, by, bw, bh, bh / 2); ctx.clip();
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(bx, by, bw * f, bh);
+    // candy-cane stripes sliding along the filled part
+    ctx.fillStyle = '#ff7eb6';
+    for (let x = bx - 40 + ((t * 40) % 20); x < bx + bw * f; x += 20) {
+      ctx.beginPath(); ctx.moveTo(x, by + bh); ctx.lineTo(x + 8, by + bh); ctx.lineTo(x + 18, by); ctx.lineTo(x + 10, by); ctx.fill();
+    }
+    ctx.restore();
+    ctx.font = `600 15px ${FONT}`; ctx.fillStyle = '#ffffff';
+    ctx.fillText('Baking... ' + Math.round(f * 100) + '%', W / 2, by + bh + 24);
   },
 
   pointerLogical() {

@@ -564,7 +564,7 @@ class Game {
       if (g.kind === 'cookbook') Art.sprite(ctx, 'cookbook', 0, g.x + g.w / 2, g.y + 40 + Math.sin(t * 3) * 4, 34, 40, false, PH.cookbook, { t });
       else {
         // cake stand pedestal under a floating page
-        if (g.drop === undefined) {
+        if (g.drop === undefined && Art.placeholders) {
           ctx.fillStyle = '#ffffff';
           Art.rr(ctx, g.x - 14, g.y + g.h - 10, g.w + 28, 8, 4); ctx.fill();
           ctx.fillStyle = '#ffd6ea'; ctx.fillRect(g.x + g.w / 2 - 4, g.y + g.h - 4, 8, 4);

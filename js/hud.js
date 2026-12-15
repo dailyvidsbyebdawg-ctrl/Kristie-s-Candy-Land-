@@ -29,8 +29,7 @@ const HUD = {
       const x = ix + i * 30;
       if (game.ingredients[i]) {
         ctx.save(); ctx.translate(x, 38);
-        if (!Art.img('ingredient_' + (i + 1), 0)) PH.ingredient(ctx, 24, 24, 0, { n: i + 1, t: game.t });
-        else ctx.drawImage(Art.img('ingredient_' + (i + 1), 0), -12, -26, 24, 24);
+        Art.sprite(ctx, 'ingredient_' + (i + 1), 0, 0, -2, 24, 24, false, PH.ingredient, { n: i + 1, t: game.t });
         ctx.restore();
       } else {
         const im = Art.img('hud_ingredient_empty', 0);
@@ -83,6 +82,6 @@ const HUD = {
   icon(ctx, key, x, y, size, fallback) {
     const im = Art.img(key, 0);
     if (im) ctx.drawImage(im, x - size / 2, y - size / 2, size, size);
-    else fallback();
+    else if (Art.placeholders) fallback();
   },
 };

@@ -10,6 +10,7 @@ const BG = {
   strip(theme, layer, S) {
     const im = Art.img(theme + '_' + layer, 0);
     // the key includes whether the image has loaded, so art that finishes loading late replaces the placeholder
+    if (!im && !Art.placeholders) return null;
     const key = theme + layer + (im ? ':img' : ':ph');
     let c = this.cache.get(key);
     if (c) return c;
@@ -32,11 +33,12 @@ const BG = {
       const g = ctx.createLinearGradient(0, 0, 0, viewH * S);
       g.addColorStop(0, t.sky[0]); g.addColorStop(1, t.sky[1]);
       ctx.fillStyle = g; ctx.fillRect(0, 0, viewW * S, viewH * S);
-      this.skyExtras(ctx, theme, viewW, viewH, S, time, camX);
+      if (Art.placeholders) this.skyExtras(ctx, theme, viewW, viewH, S, time, camX);
     }
     const vy = (viewH - VIEW_H) * S; // anchor strips to bottom of view
     for (const [layer, factor] of [['far', 0.15], ['near', 0.4]]) {
       const c = this.strip(theme, layer, S);
+      if (!c) continue;
       const w = this.STRIP_W * S, h = VIEW_H * S;
       let off = -((camX * factor * S) % w);
       if (off > 0) off -= w;

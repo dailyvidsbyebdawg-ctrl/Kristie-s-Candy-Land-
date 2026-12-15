@@ -96,9 +96,8 @@ const Backdrop = {
       const y = app.viewH - ((i * 89 + this.t * (18 + (i % 3) * 6)) % (app.viewH + 60)) + 30;
       ctx.globalAlpha = 0.5;
       ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(this.t + i) * 0.4);
-      if (i % 3 === 0) PH.candy(ctx, 26, 20, 0, { t: this.t + i });
-      else if (i % 3 === 1) Art.glossBall(ctx, 0, -8, 7, '#ffffff', ['#ff7eb6', '#7fe0ff', '#ffe27a', '#b6ff9a'][i % 4]);
-      else { ctx.scale(0.8, 0.8); PH.cupcake(ctx, 28, 30); }
+      if (i % 2 === 0) Art.sprite(ctx, 'candy', 0, 0, 0, 26, 20, false, PH.candy, { t: this.t + i });
+      else Art.sprite(ctx, 'cupcake', 0, 0, 0, 22, 24, false, PH.cupcake, {});
       ctx.restore();
     }
     ctx.globalAlpha = 1;
@@ -302,7 +301,7 @@ class FileSelectScreen {
       Art.panel(ctx, x, y, pw, ph, sel ? { border: '#ff2f86', top: '#ffffff', bottom: '#ffd0e6' } : {});
       this.rects.push({ x, y, w: pw, h: ph, kind: 'slot', i });
       const s = app.saves[i];
-      ctx.save(); ctx.translate(x + 46, y + 68); ctx.scale(1.4, 1.4); PH.cupcake(ctx, 28, 30); ctx.restore();
+      Art.sprite(ctx, 'cupcake', 0, x + 46, y + 72, 40, 44, false, PH.cupcake, {});
       Art.text(ctx, 'File ' + (i + 1), x + 90, y + 26, 22, { align: 'left', color: '#c2407e', shadow: false });
       if (!s) {
         Art.text(ctx, 'New Game — start a fresh adventure!', x + 90, y + 56, 16, { align: 'left', color: '#a0607e', shadow: false, weight: 600 });
@@ -605,9 +604,9 @@ class HelpScreen {
     items.forEach((it, i) => {
       const ix = x + 40 + (i % 2) * colW, yy = iy + Math.floor(i / 2) * 50;
       ctx.save(); ctx.translate(ix, yy + 14);
-      if (it[0] === 'ingredient') PH.ingredient(ctx, 28, 28, 0, { n: 1 + (Math.floor(this.t) % 3), t: this.t });
-      else if (it[0] === 'candy') PH.candy(ctx, 26, 20, 0, { t: this.t });
-      else PH[it[0]](ctx, 28, 30, 0, { t: this.t });
+      if (it[0] === 'ingredient') { const n = 1 + (Math.floor(this.t) % 3); Art.sprite(ctx, 'ingredient_' + n, 0, 0, 0, 28, 28, false, PH.ingredient, { n, t: this.t }); }
+      else if (it[0] === 'candy') Art.sprite(ctx, 'candy', 0, 0, 0, 26, 20, false, PH.candy, { t: this.t });
+      else Art.sprite(ctx, it[0], 0, 0, 0, 28, 30, false, PH[it[0]], { t: this.t });
       ctx.restore();
       Art.text(ctx, it[1], ix + 24, yy - 2, 15, { align: 'left', color: '#c2407e', shadow: false });
       Art.text(ctx, it[2], ix + 24, yy + 16, 12, { align: 'left', color: '#a0607e', shadow: false, weight: 600 });
@@ -658,8 +657,8 @@ class CreditsScreen {
     parade.forEach((k, i) => {
       const x = ((this.t * 60 + i * 80) % (W + 160)) - 80, gy = H - 12 - Math.abs(Math.sin(this.t * 5 + i)) * 6;
       ctx.save(); ctx.translate(x, gy);
-      if (k === 'kristie') PH.kristie(ctx, 32, 42, 0, { pose: 'run', phase: this.t * 2, t: this.t });
-      else if (k === 'baron') { ctx.scale(0.55, 0.55); ctx.scale(-1, 1); PH.baronStand(ctx, 40, 100, 0, { mood: 'happy', cake: true }); }
+      if (k === 'kristie') Art.sprite(ctx, 'kristie_small_run', Math.floor(this.t * 10) % 4, 0, 0, 32, 42, false, PH.kristie, { pose: 'run', phase: this.t * 2, t: this.t });
+      else if (k === 'baron') Art.sprite(ctx, 'baron_happy', 0, 0, 0, 24, 60, true, PH.baronStand, { mood: 'happy', cake: true });
       else drawSweet(ctx, k, 0, k === 'taffybat' ? -30 : 0, Math.floor(this.t * 6) % 2, { happy: true, flip: true, variant: i % 3 });
       ctx.restore();
     });
@@ -700,7 +699,7 @@ class LevelIntroScreen {
     Art.text(ctx, `WORLD ${L.id}`, W / 2, H * 0.32, 26 * k, { stroke: '#c2407e', strokeWidth: 6 });
     Art.text(ctx, L.name, W / 2, H * 0.44, 42 * k, { stroke: '#c2407e', strokeWidth: 9 });
     ctx.save(); ctx.translate(W / 2 - 40, H * 0.68); ctx.scale(1.6, 1.6);
-    PH.kristie(ctx, 32, 42, 0, { pose: 'idle', t: this.t });
+    Art.sprite(ctx, 'kristie_small_idle', Math.floor(this.t * 2) % 2, 0, 0, 32, 42, false, PH.kristie, { pose: 'idle', t: this.t });
     ctx.restore();
     Art.text(ctx, '×  ' + app.session.lives, W / 2 + 20, H * 0.62, 30, { stroke: '#c2407e', strokeWidth: 6 });
     if (L.castle) Art.text(ctx, 'Watch out for the Baron!', W / 2, H * 0.82, 18, { color: '#fff6b0', stroke: '#c2407e', strokeWidth: 5 });
@@ -725,7 +724,7 @@ class GameOverScreen {
     ctx.save(); ctx.setTransform(app.S, 0, 0, app.S, 0, 0);
     ctx.fillStyle = '#3a1428'; ctx.fillRect(0, 0, W, H);
     Art.text(ctx, 'GAME OVER', W / 2, H * 0.28, 54, { stroke: '#7a1f4f', strokeWidth: 10, color: '#ffd0e6' });
-    ctx.save(); ctx.translate(W / 2, H * 0.5); ctx.scale(1.3, 1.3); PH.baronStand(ctx, 40, 100, 0, { mood: 'happy' }); ctx.restore();
+    Art.sprite(ctx, 'baron_stand', 0, W / 2, H * 0.5, 52, 130, false, PH.baronStand, { mood: 'happy' });
     Art.text(ctx, '"Everything shall be BLAND!"', W / 2, H * 0.56, 16, { color: '#c8c8d0', shadow: false, weight: 600 });
     if (this.t > 1.5) this.menu.render(ctx, W / 2, H * 0.64, 240, 42, 12);
     ctx.restore();
@@ -786,7 +785,7 @@ class EndingScreen {
     Art.ellipse(ctx, W * 0.68, floor + 2, 40, 9); ctx.fill();
     drawKristieBig(ctx, W * 0.32, floor, 2.4, this.phase === 'end' ? 'cheer' : 'idle', this.t);
     drawBaron(ctx, W * 0.68, floor, 1.7, this.phase === 'end' ? 'happy' : e.who === 'baron' ? e.mood : 'sad', this.t, this.phase === 'end' || e.cake);
-    if (this.i >= 6 || this.phase === 'end') {
+    if ((this.i >= 6 || this.phase === 'end') && Art.placeholders) {
       // the friendship cake
       ctx.save(); ctx.translate(W / 2, floor);
       const cols = ['#ff5fa2', '#ffb347', '#ffe27a', '#7fe0a0', '#7fd0ff', '#c99bff'];

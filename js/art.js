@@ -80,20 +80,35 @@ const ASSET_LIST = {
 const Art = {
   images: {},   // key -> [Image|null per frame]
   loadedCount: 0,
+  total: 0,
+  done: 0,
+  // Code-drawn placeholder art is only used when testing with ?placeholders=1.
+  // Normally the game shows real art or nothing.
+  placeholders: typeof location !== 'undefined' && new URLSearchParams(location.search).get('placeholders') === '1',
 
+  // Loads every image; resolves when all have loaded or failed (missing files are fine).
   loadAssets() {
+    const jobs = [];
     for (const folder in ASSET_LIST) {
       for (const key in ASSET_LIST[folder]) {
         const n = ASSET_LIST[folder][key];
         this.images[key] = new Array(n).fill(null);
         for (let i = 0; i < n; i++) {
-          const img = new Image();
-          img.onload = () => { this.images[key][i] = img; this.loadedCount++; };
-          img.onerror = () => {};
-          img.src = `assets/${folder}/${key}_${i}.png`;
+          this.total++;
+          jobs.push(new Promise((resolve) => {
+            const img = new Image();
+            img.onload = () => {
+              const fin = () => { this.images[key][i] = img; this.loadedCount++; this.done++; resolve(); };
+              // decode up front so the first frame that uses it doesn't stutter
+              if (img.decode) img.decode().then(fin, fin); else fin();
+            };
+            img.onerror = () => { this.done++; resolve(); };
+            img.src = `assets/${folder}/${key}_${i}.png`;
+          }));
         }
       }
     }
+    return Promise.all(jobs);
   },
 
   img(key, frame) {
@@ -111,7 +126,7 @@ const Art = {
     if (flip) ctx.scale(-1, 1);
     if (im) {
       ctx.drawImage(im, -w / 2, -h, w, h);
-    } else if (placeholder) {
+    } else if (placeholder && this.placeholders) {
       placeholder(ctx, w, h, frame, opts || {});
     }
     ctx.restore();

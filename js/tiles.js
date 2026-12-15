@@ -23,6 +23,7 @@ const Tiles = {
   // Draw one 32x32 tile image (asset if available, else placeholder) into the cache
   tileCanvas(key, frame, placeholder, cacheExtra) {
     const im = Art.img(key, frame);
+    if (!im && !Art.placeholders) return null;
     const ck = key + ':' + frame + ':' + (im ? 'img' : 'ph') + ':' + (cacheExtra || '');
     return this.cached(ck, (g) => {
       if (im) g.drawImage(im, 0, 0, TILE, TILE);
@@ -306,7 +307,7 @@ const Tiles = {
             const cr = level.crumbles.get(tx + ',' + ty);
             if (cr && cr.state === 'gone') continue;
             c = this.tileCanvas('crumble', 0, (g) => this.crumble(g));
-            if (cr && cr.state === 'shake') {
+            if (cr && cr.state === 'shake' && c) {
               const jx = Math.round(Math.sin(time * 80) * 1.5 * S);
               ctx.drawImage(c, ox + tx * T + jx, oy + ty * T);
               continue;

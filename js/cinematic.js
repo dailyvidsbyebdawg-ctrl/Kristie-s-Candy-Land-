@@ -10,21 +10,36 @@
 
 // ---------------------------------------------------------------- scene painting helpers
 const Cine = {
-  ground(ctx, w, top, body, y) {
+  ground(ctx, w, top, body, y, theme) {
     y = y || 380;
+    const tt = theme && Art.img(theme + '_top', 0), tf = theme && Art.img(theme + '_fill', 0);
+    if (tt) {
+      // real ground tiles
+      for (let x = 0; x < w; x += 32) {
+        ctx.drawImage(tt, x, y, 32, 32);
+        for (let yy = y + 32; yy < 448; yy += 32) if (tf) ctx.drawImage(tf, x, yy, 32, 32);
+      }
+      return;
+    }
+    if (!Art.placeholders) return;
     ctx.fillStyle = body; ctx.fillRect(0, y, w, 448 - y);
     ctx.fillStyle = top; ctx.fillRect(0, y, w, 14);
     for (let x = 0; x < w; x += 26) { Art.rr(ctx, x + 6, y + 6, 9, 12 + ((x * 7) % 11), 4); ctx.fill(); }
   },
   layers(ctx, theme, w, skyOverride) {
     const t = THEMES[theme];
-    const g = ctx.createLinearGradient(0, 0, 0, 448);
-    const sky = skyOverride || t.sky;
-    g.addColorStop(0, sky[0]); g.addColorStop(1, sky[1]);
-    ctx.fillStyle = g; ctx.fillRect(0, 0, w, 448);
+    const skyIm = !skyOverride && Art.img(theme + '_sky', 0);
+    if (skyIm) ctx.drawImage(skyIm, 0, 0, w, 448);
+    else {
+      const g = ctx.createLinearGradient(0, 0, 0, 448);
+      const sky = skyOverride || t.sky;
+      g.addColorStop(0, sky[0]); g.addColorStop(1, sky[1]);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, 448);
+    }
     const S = App.S;
     for (const [layer, off] of [['far', 0], ['near', 300]]) {
       const c = BG.strip(theme, layer, S);
+      if (!c) continue;
       for (let x = -off; x < w; x += BG.STRIP_W) ctx.drawImage(c, x, 0, BG.STRIP_W, 448);
     }
   },
@@ -53,12 +68,13 @@ const Cine = {
   },
   copter(ctx, x, y, s, t, opts) {
     ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
-    PH.baronCopter(ctx, 84, 70, Math.floor(t * 20), Object.assign({ t }, opts || {}));
+    Art.sprite(ctx, 'baron_copter', Math.floor(t * 20) % 2, 0, 0, 100, 84, false, PH.baronCopter, Object.assign({ t }, opts || {}));
     ctx.restore();
   },
   kristie(ctx, x, gy, s, pose, t) {
     ctx.save(); ctx.translate(x, gy); ctx.scale(s, s);
-    PH.kristie(ctx, 40, 66, 0, { pose: pose || 'idle', big: true, t, phase: t * 2 });
+    const key = 'kristie_big_' + (pose === 'cheer' ? 'cheer' : 'idle');
+    Art.sprite(ctx, key, Math.floor(t * 2) % 2, 0, 0, 40, 66, false, PH.kristie, { pose: pose || 'idle', big: true, t, phase: t * 2 });
     ctx.restore();
   },
   crowd(ctx, x0, x1, gy, t, happyFn, seed) {
@@ -166,10 +182,10 @@ const SCENES = {
   } },
   switchoff: { w: 1400, draw(ctx, t, st) {
     Cine.layers(ctx, 'factory', 1400);
-    Cine.ground(ctx, 1400, '#a0a0a8', '#8a8a92');
+    Cine.ground(ctx, 1400, '#a0a0a8', '#8a8a92', 384, 'factory');
     const on = st < 2.2;
-    Cine.blandifier(ctx, 520, 384, 1.6, t, on);
-    ctx.save(); ctx.translate(330, 384); ctx.scale(1.6, 1.6); PH.baronStand(ctx, 40, 100, 0, { mood: on ? 'sad' : 'happy' }); ctx.restore();
+    if (Art.placeholders) Cine.blandifier(ctx, 520, 384, 1.6, t, on);
+    ctx.save(); ctx.translate(330, 384); ctx.scale(1.6, 1.6); Art.sprite(ctx, on ? 'baron_sad' : 'baron_happy', 0, 0, 0, 40, 100, false, PH.baronStand, { mood: on ? 'sad' : 'happy' }); ctx.restore();
     Cine.kristie(ctx, 200, 384, 1.7, on ? 'idle' : 'cheer', t);
     if (!on) {
       const r = (st - 2.2) * 420;
@@ -217,7 +233,7 @@ WORLDS.forEach((W, i) => {
   SCENES['world' + (i + 1)] = { w: 1400, draw(ctx, t) {
     Cine.layers(ctx, W.theme, 1400);
     const th = THEMES[W.theme];
-    Cine.ground(ctx, 1400, th.groundTop, th.ground);
+    Cine.ground(ctx, 1400, th.groundTop, th.ground, 384, W.theme);
     const kinds = WORLD_SWEETS[i];
     for (let k = 0; k < 9; k++) {
       const x = 260 + k * 120, kind = kinds[k % kinds.length];
@@ -226,6 +242,7 @@ WORLDS.forEach((W, i) => {
       drawSweet(ctx, kind, 0, 0, Math.floor(t * 4 + k) % 2, { variant: k % 3 });
       ctx.restore();
     }
+    if (!Art.placeholders) return;
     if (i === 5) Cine.blandifier(ctx, 1250, 384, 1.3, t, true);
     else { ctx.save(); ctx.translate(1290, 384); ctx.fillStyle = '#5a5a62'; ctx.fillRect(-3, -120, 6, 120); ctx.fillStyle = '#8a8a92'; ctx.fillRect(3, -118, 60, 38); Art.text(ctx, 'BLAND', 33, -99, 12, { shadow: false }); ctx.restore(); }
   } };
